@@ -110,7 +110,7 @@ dl.fx dd{margin:0;font-variant-numeric:tabular-nums;font-weight:500;text-align:r
   <div class="brand"><svg width="18" height="18" viewBox="0 0 26 27" aria-hidden="true"><path d="M1 26V15L13 4l12 11v11" fill="none" stroke="#1A1A1A" stroke-width="2.2"/><path d="M7 26V17h12v9" fill="none" stroke="#1A1A1A" stroke-width="1.4"/></svg>IMPAHLA <small>BIENES RAÍCES</small></div>
   <div class="proj">Terreno para Tienda 3B · Lerma 3</div>
   <div class="meta">Vicente Guerrero 140 esq. Tito Ortega, Col. El Panteón, Lerma · terreno 866.34 m² · presentación, no válido para construcción</div>
-  <div class="roi"><span>Precio <b>$6.0 M</b></span><span>ROI año 1 <b>12.0 %</b></span><span>Recuperación <b id="cajPay">7.1 años</b></span></div>
+  <div class="roi"><span>Precio <b>$6.0 M</b></span><span>ROI año 1 <b>12.0 %</b></span><span>Recuperación <b id="cajPay">7.1 años</b></span><span>Ganancia 20 años <b id="cajGan">$17.8 M</b></span></div>
 </header>
 <div id="north" class="card" title="Norte"><svg viewBox="-22 -22 44 44" aria-hidden="true"><circle r="19" fill="none" stroke="#1A1A1A" stroke-width="1"/><g id="narrow"><path d="M0-16 5 9 0 5z" fill="#1A1A1A"/><path d="M0-16-5 9 0 5z" fill="#F7F7F4" stroke="#1A1A1A" stroke-width=".8"/></g><text id="nlet" font-family="Fira Sans,Arial" font-weight="600" font-size="8" text-anchor="middle" fill="#1A1A1A">N</text></svg></div>
 <aside id="legend" class="card" hidden>
@@ -127,13 +127,13 @@ dl.fx dd{margin:0;font-variant-numeric:tabular-nums;font-weight:500;text-align:r
 <aside id="fin" class="card" hidden aria-label="Información financiera">
   <button class="close" id="finclose" aria-label="Cerrar información financiera">×</button>
   <h2>Información financiera</h2>
-  <p class="head">Inversión de $6 millones con 12 % de rendimiento bruto el primer año</p>
-  <p class="sub">Renta de $60,000 al mes con incremento anual de 5 % (cifra estándar para estas operaciones). Tiendas 3B como arrendatario propuesto.</p>
+  <p class="head">Inversión de $6 millones: 12 % el primer año y $17.8 millones de ganancia en 20 años</p>
+  <p class="sub">Contrato de renta a 20 años con Tiendas 3B: $60,000 al mes con incremento anual de 5 % (cifra estándar para estas operaciones). Hay ganancia a partir del año 8.</p>
   <div class="kpis" id="kpis"></div>
   <h3>Renta acumulada contra precio</h3>
   <svg id="chart" viewBox="0 0 400 200" role="img" aria-label="Renta acumulada por año contra el precio de 6 millones"></svg>
-  <h3>Proyección anual a 10 años</h3>
-  <table class="yr" id="yr"><thead><tr><th>Año</th><th>Renta mensual</th><th>Renta anual</th><th>Acumulada</th><th>Rend. s/precio</th></tr></thead><tbody></tbody></table>
+  <h3>Proyección anual a 20 años</h3>
+  <table class="yr" id="yr"><thead><tr><th>Año</th><th>Renta mensual</th><th>Renta anual</th><th>Acumulada</th><th>Ganancia</th><th>Rend. s/precio</th></tr></thead><tbody></tbody></table>
   <h3>Datos de la operación</h3>
   <dl class="fx" id="fx"></dl>
   <h3>Supuestos</h3>
@@ -141,7 +141,8 @@ dl.fx dd{margin:0;font-variant-numeric:tabular-nums;font-weight:500;text-align:r
     <li>Precio del inmueble de $6,000,000 MXN indicado por IMPAHLA.</li>
     <li>Renta de $60,000 al mes sin IVA, con incremento de 5 % cada año a partir del año 2.</li>
     <li>Rendimiento bruto: no descuenta predial, mantenimiento, seguros, comisiones, vacancia ni ISR.</li>
-    <li>Plazo, depósito, garantías y quién construye la tienda se definen en el contrato.</li>
+    <li>Contrato de arrendamiento a 20 años. Ganancia = renta acumulada sin IVA menos el precio de compra, sin descontar gastos, impuestos ni valor del dinero en el tiempo.</li>
+    <li>Depósito, garantías y quién construye la tienda se definen en el contrato.</li>
   </ol>
 </aside>
 <div id="hint">Arrastra para girar · pellizca o rueda para acercar · toca la tienda o un punto del radar para ver su ficha</div>
@@ -170,7 +171,7 @@ dl.fx dd{margin:0;font-variant-numeric:tabular-nums;font-weight:500;text-align:r
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 // ---------------- finanzas (independiente del 3D)
-const FIN={P:6000000,R:60000,g:0.05,N:10,IVA:0.16};
+const FIN={P:6000000,R:60000,g:0.05,N:20,IVA:0.16};
 const mxn=(v,d)=>'$'+v.toLocaleString('es-MX',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});
 const years=[]; (function(){let cum=0; for(let n=1;n<=FIN.N;n++){const m=FIN.R*Math.pow(1+FIN.g,n-1), a=m*12; cum+=a; years.push({n,m,a,cum,y:a/FIN.P});}})();
 const payYears=(function(){let cum=0; for(let n=1;n<=40;n++){const a=FIN.R*12*Math.pow(1+FIN.g,n-1); if(cum+a>=FIN.P) return n-1+(FIN.P-cum)/a; cum+=a;} return null;})();
@@ -178,26 +179,28 @@ const payFixed=FIN.P/(FIN.R*12);
 function ym(v){const y=Math.floor(v), m=Math.round((v-y)*12); return y+' años'+(m?(' y '+m+(m===1?' mes':' meses')):'');}
 function buildFin(){
   document.getElementById('cajPay').textContent=payYears.toFixed(1)+' años';
-  const y10=years[FIN.N-1];
+  const y10=years[9], yN=years[FIN.N-1], gan=yN.cum-FIN.P, payN=Math.ceil(payYears);
+  document.getElementById('cajGan').textContent=mxn(gan/1e6,1)+' M';
   const k=[['ROI bruto año 1',(FIN.R*12/FIN.P*100).toFixed(1)+' %','$720,000 ÷ $6,000,000',true],
            ['Recuperación',payYears.toFixed(1)+' años',ym(payYears)+' con +5 % anual'],
-           ['Rendimiento promedio 10 años',(y10.cum/FIN.N/FIN.P*100).toFixed(1)+' %','sobre el precio, anual'],
-           ['Renta acumulada 10 años',mxn(y10.cum/1e6,2).replace('$','$')+' M',(y10.cum/FIN.P*100).toFixed(0)+' % del precio']];
+           ['Ganancia a partir del',  'Año '+payN,'la renta acumulada supera el precio'],
+           ['Ganancia final a 20 años',mxn(gan/1e6,1)+' M',mxn(yN.cum)+' de renta − '+mxn(FIN.P)]];
   document.getElementById('kpis').innerHTML=k.map(([a,b,c,on])=>'<div class="kpi'+(on?' on':'')+'"><span>'+a+'</span><b>'+b+'</b><small>'+c+'</small></div>').join('');
-  const tb=document.querySelector('#yr tbody'); const payN=Math.ceil(payYears);
-  tb.innerHTML=years.map(r=>'<tr'+(r.n===payN?' class="pay" title="Año en que se recupera el precio"':'')+'><td>'+r.n+'</td><td>'+mxn(r.m)+'</td><td>'+mxn(r.a)+'</td><td>'+mxn(r.cum)+'</td><td>'+(r.y*100).toFixed(1)+' %</td></tr>').join('');
+  const tb=document.querySelector('#yr tbody');
+  tb.innerHTML=years.map(r=>'<tr'+(r.n===payN?' class="pay" title="Primer año con ganancia"':(r.n===FIN.N?' class="pay" title="Ganancia final del contrato"':''))+'><td>'+r.n+'</td><td>'+mxn(r.m)+'</td><td>'+mxn(r.a)+'</td><td>'+mxn(r.cum)+'</td><td>'+(r.cum<FIN.P?'−'+mxn(FIN.P-r.cum):mxn(r.cum-FIN.P))+'</td><td>'+(r.y*100).toFixed(1)+' %</td></tr>').join('');
   const fx=[['Precio del inmueble',mxn(FIN.P)],['Superficie del terreno','866.34 m²'],['Precio por m² de terreno',mxn(FIN.P/866.34)],
     ['Renta mensual inicial (sin IVA)',mxn(FIN.R)],['IVA 16 %',mxn(FIN.R*FIN.IVA)],['Renta mensual con IVA',mxn(FIN.R*(1+FIN.IVA))],
-    ['Renta anual año 1 (sin IVA)',mxn(FIN.R*12)],['Incremento anual de renta','5 %'],['Renta mensual en el año 10',mxn(y10.m)],
-    ['Rendimiento sobre precio en el año 10',(y10.y*100).toFixed(1)+' %'],['Recuperación sin incrementos (referencia)',payFixed.toFixed(1)+' años'],
+    ['Renta anual año 1 (sin IVA)',mxn(FIN.R*12)],['Incremento anual de renta','5 %'],['Plazo del contrato','20 años'],['Renta mensual en el año 10',mxn(y10.m)],['Renta mensual en el año 20',mxn(yN.m)],
+    ['Rendimiento sobre precio en el año 20',(yN.y*100).toFixed(1)+' %'],['Renta acumulada a 20 años',mxn(yN.cum)],['Ganancia final a 20 años',mxn(gan)],['Rendimiento promedio anual (20 años)',(yN.cum/FIN.N/FIN.P*100).toFixed(1)+' %'],['Recuperación sin incrementos (referencia)',payFixed.toFixed(1)+' años'],
     ['Renta por m² de terreno al mes',mxn(FIN.R/866.34,2)],['Arrendatario propuesto','Tiendas 3B'],['Obra de la tienda (marca)','Nueva, 11 semanas']];
   document.getElementById('fx').innerHTML=fx.map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('');
   // gráfica
-  const W=400,H=200,l=44,r=8,t=14,b=26, YM=10e6, sx=(W-l-r)/FIN.N, sy=(H-t-b)/YM; let s='';
-  for(let v=0;v<=10;v+=2){const y=H-b-v*1e6*sy; s+='<line x1="'+l+'" x2="'+(W-r)+'" y1="'+y+'" y2="'+y+'" stroke="#C9C9C3" stroke-width=".6"/><text x="'+(l-5)+'" y="'+(y+3)+'" text-anchor="end">'+(v?('$'+v+' M'):'$0')+'</text>';}
-  years.forEach(d=>{const x=l+(d.n-1)*sx+sx*0.2, w=sx*0.6, h=d.cum*sy; s+='<rect x="'+x+'" y="'+(H-b-h)+'" width="'+w+'" height="'+h+'" fill="'+(d.cum>=FIN.P?'#1A1A1A':'#C9C9C3')+'"><title>Año '+d.n+': '+mxn(d.cum)+' acumulados</title></rect><text x="'+(x+w/2)+'" y="'+(H-b+12)+'" text-anchor="middle">'+d.n+'</text>';});
+  const W=400,H=200,l=44,r=8,t=14,b=26, YM=25e6, sx=(W-l-r)/FIN.N, sy=(H-t-b)/YM; let s='';
+  for(let v=0;v<=25;v+=5){const y=H-b-v*1e6*sy; s+='<line x1="'+l+'" x2="'+(W-r)+'" y1="'+y+'" y2="'+y+'" stroke="#C9C9C3" stroke-width=".6"/><text x="'+(l-5)+'" y="'+(y+3)+'" text-anchor="end">'+(v?('$'+v+' M'):'$0')+'</text>';}
+  years.forEach(d=>{const x=l+(d.n-1)*sx+sx*0.15, w=sx*0.7, h=d.cum*sy; s+='<rect x="'+x+'" y="'+(H-b-h)+'" width="'+w+'" height="'+h+'" fill="'+(d.cum>=FIN.P?'#1A1A1A':'#C9C9C3')+'"><title>Año '+d.n+': '+mxn(d.cum)+' acumulados</title></rect><text x="'+(x+w/2)+'" y="'+(H-b+12)+'" text-anchor="middle">'+(d.n%2&&d.n>1&&d.n<FIN.N?'':d.n)+'</text>';});
   const yp=H-b-FIN.P*sy; s+='<line x1="'+l+'" x2="'+(W-r)+'" y1="'+yp+'" y2="'+yp+'" stroke="#1A1A1A" stroke-width="1.4"/><rect x="'+(l+4)+'" y="'+(yp-15)+'" width="84" height="12" fill="#EEEEEA"/><text x="'+(l+7)+'" y="'+(yp-6)+'" style="fill:#1A1A1A;font-weight:500">Precio $6,000,000</text>';
-  const xr=l+(payYears-0.5)*sx; s+='<line x1="'+xr+'" x2="'+xr+'" y1="'+yp+'" y2="'+(yp-30)+'" stroke="#1A1A1A"/><rect x="'+(xr-55)+'" y="'+(yp-44)+'" width="110" height="15" fill="#1A1A1A"/><text x="'+xr+'" y="'+(yp-33)+'" text-anchor="middle" style="fill:#F7F7F4;font-weight:500">Recupera en '+payYears.toFixed(1)+' años</text>';
+  const xr=l+(payYears-0.5)*sx; s+='<line x1="'+xr+'" x2="'+xr+'" y1="'+yp+'" y2="'+(yp-30)+'" stroke="#1A1A1A"/><rect x="'+(xr-55)+'" y="'+(yp-44)+'" width="110" height="15" fill="#1A1A1A"/><text x="'+xr+'" y="'+(yp-33)+'" text-anchor="middle" style="fill:#F7F7F4;font-weight:500">Ganancia desde el año '+payN+'</text>';
+  const xe=l+(FIN.N-1)*sx+sx*0.15, ye=H-b-yN.cum*sy; s+='<text x="'+(xe-4)+'" y="'+(ye+8)+'" text-anchor="end" style="fill:#1A1A1A;font-weight:600">Ganancia final '+mxn(gan)+'</text>';
   s+='<text x="'+(l+(W-l-r)/2)+'" y="'+(H-2)+'" text-anchor="middle">Años de arrendamiento</text>';
   document.getElementById('chart').innerHTML=s;
 }
@@ -482,6 +485,5 @@ requestAnimationFrame(loop);
 window.__m={setRadar,goView:n=>{const [e,t]=scaled(n); camera.position.copy(e); controls.target.copy(t); controls.update(); if(n==='radar') setRadar(true);},focusStore,showFin};
 })();
 </script>
-
 </body>
 </html>

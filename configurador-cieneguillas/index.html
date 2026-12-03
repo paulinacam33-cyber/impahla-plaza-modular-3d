@@ -121,6 +121,22 @@ table.t td+td{text-align:right;font-weight:500;white-space:nowrap}
 #nav button:hover{background:rgba(250,250,248,.85)}
 #nav button:active{background:var(--ink);color:var(--paper)}
 #nav svg{width:18px;height:18px}
+#nav .me{grid-area:3/1}#nav .me.on{background:var(--ink);color:var(--paper)}
+#meas{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:3;width:min(440px,calc(100vw - 48px));padding:9px 12px 10px;display:none;font-size:12.5px}
+#meas.show{display:block}
+#meas .mh{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+#meas .mh b{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
+#meas .mh span{color:var(--ink2);font-size:11.5px}
+#meas .now{font-size:17px;font-weight:500;margin:4px 0 6px;font-variant-numeric:tabular-nums}
+#meas .mb{display:flex;gap:6px;flex-wrap:wrap}
+#meas .mb button{min-height:32px;padding:4px 10px;font-size:12px;text-align:center}
+#meas ul{list-style:none;margin:8px 0 0;padding:0;max-height:120px;overflow:auto}
+#meas li{display:flex;align-items:center;gap:8px;border-top:.5px solid var(--gr2);padding:3px 0;font-variant-numeric:tabular-nums}
+#meas li i{font-style:normal;font-weight:600;width:30px}
+#meas li button{margin-left:auto;min-height:26px;width:26px;padding:0;text-align:center;border-color:var(--gr2)}
+.mtag{position:absolute;left:0;top:0;font-size:11px;font-weight:500;white-space:nowrap;color:var(--ink);background:rgba(250,250,248,.82);border:1px solid var(--ink);padding:1px 5px;pointer-events:none;font-variant-numeric:tabular-nums}
+.mtag.seg{border-color:var(--gr2);color:var(--ink2);font-size:10.5px;padding:0 4px}
+.mtag.big{font-weight:600;font-size:12px}
 #nav .zi{grid-area:1/1}#nav .up{grid-area:1/2}#nav .zo{grid-area:1/3}#nav .le{grid-area:2/1}#nav .ce{grid-area:2/2}#nav .ri{grid-area:2/3}#nav .dn{grid-area:3/2}
 #err{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:40px;z-index:5}
 @media(max-width:1100px){#foot .t{display:none}}
@@ -134,6 +150,12 @@ table.t td+td{text-align:right;font-weight:500;white-space:nowrap}
  #info{left:0;right:0;bottom:0;width:auto;max-height:48vh;border-width:1px 0 0;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:4}
  #foot{right:18px;bottom:auto;top:auto;top:150px;padding:5px 6px}#foot .t{display:none}
  #toast{top:auto;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:12px;transform:none;max-width:calc(100vw - 150px);text-align:left}
+ #meas{top:auto;left:12px;right:142px;width:auto;transform:none;bottom:calc(14px + env(safe-area-inset-bottom,0px));padding:8px 10px}
+ #meas .mh span{display:none}
+ #meas ul{max-height:72px}
+ #meas .now{font-size:14px;margin:2px 0 5px}
+ #meas .mb{gap:5px}#meas .mb button{min-height:30px;padding:3px 8px;font-size:12px}
+ body.measuring #toast{bottom:calc(200px + env(safe-area-inset-bottom,0px))}
  #nav{right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,38px)}#nav button{width:38px;height:38px;min-height:38px}
  .frame{display:none}
 }
@@ -151,7 +173,7 @@ table.t td+td{text-align:right;font-weight:500;white-space:nowrap}
   <div class="sub">BIENES RAÍCES</div>
   <hr>
   <h1>CONFIGURADOR · PLAZA CIENEGUILLAS</h1>
-  <p>Área de proyecto 2,730 m² (frente 37.00 m × fondo 71.46 m). Arrastra las piezas a la cuadrícula.</p>
+  <p>Área de proyecto: todo el terreno, <span id="zArea"></span> m² (sin la fracción ajena). Arrastra las piezas a la cuadrícula.</p>
   <div id="sumBar"></div>
 </header>
 
@@ -194,6 +216,7 @@ table.t td+td{text-align:right;font-weight:500;white-space:nowrap}
     <label class="tg"><input type="checkbox" id="cPerg" checked> Pérgolas</label>
     <label class="tg"><input type="checkbox" id="cFurn" checked> Mesas, personas y autos</label>
     <label class="tg"><input type="checkbox" id="cTrees" checked> Arbolado</label>
+    <label class="tg"><input type="checkbox" id="cMeas" checked> Mediciones</label>
     <div class="lab">Resumen del área de proyecto</div>
     <table class="t"><tbody id="sumTab"></tbody></table>
   </details>
@@ -215,8 +238,16 @@ table.t td+td{text-align:right;font-weight:500;white-space:nowrap}
   <button class="le" data-n="left" title="Mover a la izquierda" aria-label="Mover a la izquierda"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <button class="ce" data-n="home" title="Volver a encuadrar" aria-label="Volver a encuadrar"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <button class="ri" data-n="right" title="Mover a la derecha" aria-label="Mover a la derecha"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="me" id="bMeas" title="Medir distancias y áreas" aria-label="Medir distancias y áreas" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 16.5 16.5 3l4.5 4.5L7.5 21z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M7 13l2 2M10 10l2.5 2.5M13 7l2 2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
   <button class="dn" data-n="down" title="Mover hacia el frente" aria-label="Mover hacia el frente"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </div>
+
+<section id="meas" class="card" aria-live="polite">
+  <div class="mh"><b>Medir</b><span>Toca el terreno para poner puntos · toca el primer punto para cerrar un área · arrastra un punto para moverlo</span></div>
+  <div class="now" id="mNow">Toca el terreno para empezar</div>
+  <div class="mb"><button id="mUndo">Quitar punto</button><button id="mNew">Terminar</button><button id="mClear">Borrar todas</button><button id="mOff">Cerrar</button></div>
+  <ul id="mList"></ul>
+</section>
 
 <section id="info" class="card" aria-live="polite"></section>
 
@@ -239,17 +270,21 @@ table.t td+td{text-align:right;font-weight:500;white-space:nowrap}
 if (!window.THREE || !THREE.OrbitControls) { document.getElementById('err').style.display = 'grid'; throw new Error('three'); }
 
 /* ================= datos del predio (mismo polígono del modelo base) ================= */
-const LOT = [[0, 0], [23.49975, 0.0003], [23.49933, 19.99991], [35.49961, 19.99943], [35.50003, -0.00019], [72.49905, 0], [74.9124, 71.45982], [2.41287, 71.45894]];
-const FRAC = [[23.49975, 0.0003], [23.49933, 19.99991], [35.49961, 19.99943], [35.50003, -0.00019]];
-const FRACR = { x0: 23.4993, y0: 0, x1: 35.5, y1: 20 };
+// cuadro de construcción del levantamiento: frente 23.50 + 12.00 (fracción ajena) + 37.00 = 72.50 m, lados 71.50 m, fondo 72.50 m,
+// fracción ajena 12 × 20 m, área 4,940.79 m² (la etiqueta de 71.885 m del fondo en la imagen no coincide con el cuadro)
+const LOT = [[0, 0], [23.5, 0], [23.5, 20], [35.5, 20], [35.5, 0], [72.49905, 0], [74.9124, 71.45982], [2.41287, 71.45894]];
+const FRAC = [[23.5, 0], [23.5, 20], [35.5, 20], [35.5, 0]];
+const FRACR = { x0: 23.5, y0: 0, x1: 35.5, y1: 20 };
 const NORTH = [0.8753770338236895, -0.48344084297258033];
-// área de proyecto: todo el terreno desde la fracción ajena hasta el lindero derecho y el fondo
-const ZPOLY = [[35.50003, 0], [72.49905, 0], [74.9124, 71.45982], [35.50003, 71.45982]];
-const ZX0 = 35.50003, ZY0 = 0, ZW = 74.9124 - 35.50003, ZD = 71.45982;
-const ZAREA = Math.abs(ZPOLY.reduce((a, p, i) => { const q = ZPOLY[(i + 1) % ZPOLY.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0) / 2);
-const ZXR = y => 72.49905 + (74.9124 - 72.49905) * Math.max(0, Math.min(1, y / ZD)); // lindero derecho inclinado
+// área de proyecto: todo el terreno (sin la fracción ajena)
+const ZPOLY = LOT;
+const ZX0 = 0, ZY0 = 0, ZW = 74.9124, ZD = 71.45982;
+const polyArea = pts => Math.abs(pts.reduce((a, p, i) => { const q = pts[(i + 1) % pts.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0) / 2);
+const ZAREA = polyArea(ZPOLY);
+const XL = y => 2.41287 * y / ZD;                                      // lindero izquierdo inclinado
 const fmtA = a => a.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const OX0 = 39, OY0 = 0;                            // origen del acomodo de ejemplo (área original de 30 × 40)
+document.getElementById('zArea').textContent = fmtA(ZAREA);
 const CX = 54, CY = 20;
 const P = (x, y, h = 0) => new THREE.Vector3(x - CX, h, -(y - CY));
 const INK = 0x1c1c1c, BG = 0xeeeeea;
@@ -656,17 +691,18 @@ flat(FRAC, 0.012, M(0xe0e0db));
 polyline(FRAC, 0.02, new THREE.LineDashedMaterial({ color: 0x8a8a86, dashSize: 1, gapSize: 0.8 }), null, true);
 polyline(LOT, 0.04, new THREE.LineDashedMaterial({ color: INK, dashSize: 4, gapSize: 1.2 }), null, true);
 
-/* ---------- área de proyecto con cuadrícula ---------- */
+/* ---------- área de proyecto con cuadrícula (todo el terreno) ---------- */
 const gridG = new THREE.Group(); scene.add(gridG);
 flat(ZPOLY, 0.01, M(0xfbfbf9));
+function clipAxis(poly, axis, c) { // tramos de la recta x=c (axis 0) o y=c (axis 1) dentro del polígono
+  const o = 1 - axis, hits = [];
+  poly.forEach((p0, i) => { const p1 = poly[(i + 1) % poly.length]; if ((p0[axis] <= c) !== (p1[axis] <= c)) hits.push(p0[o] + (c - p0[axis]) / (p1[axis] - p0[axis]) * (p1[o] - p0[o])); });
+  hits.sort((u, v) => u - v); const r = []; for (let i = 0; i + 1 < hits.length; i += 2) if (hits[i + 1] - hits[i] > 1e-3) r.push([hits[i], hits[i + 1]]); return r;
+}
 {
   const p1 = [], p5 = [];
-  for (let i = 0; i <= Math.floor(ZW); i++) {
-    const x = ZX0 + i, five = i % 5 === 0, ys = x <= 72.49905 ? ZY0 : (x - 72.49905) / (74.9124 - 72.49905) * ZD;
-    if (ys >= ZD) continue;
-    (five ? p5 : p1).push(P(x, ys - (five && ys === ZY0 ? 0.9 : 0), 0.015), P(x, ZY0 + ZD, 0.015));
-  }
-  for (let j = 0; j <= Math.floor(ZD); j++) { const y = ZY0 + j, five = j % 5 === 0; (five ? p5 : p1).push(P(ZX0 - (five ? 0.9 : 0), y, 0.015), P(ZXR(y), y, 0.015)); }
+  for (let i = 0; i <= Math.floor(ZW); i++) { const x = ZX0 + i, five = i % 5 === 0; for (const [y0, y1] of clipAxis(ZPOLY, 0, x + (i === 0 ? 1e-4 : 0))) (five ? p5 : p1).push(P(x, y0, 0.015), P(x, y1, 0.015)); }
+  for (let j = 0; j <= Math.floor(ZD); j++) { const y = ZY0 + j, five = j % 5 === 0; for (const [x0, x1] of clipAxis(ZPOLY, 1, y + (j === 0 ? 1e-4 : 0))) (five ? p5 : p1).push(P(x0, y, 0.015), P(x1, y, 0.015)); }
   gridG.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(p1), new THREE.LineBasicMaterial({ color: 0xd9d9d3 })));
   gridG.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(p5), new THREE.LineBasicMaterial({ color: 0x8f8f8a })));
 }
@@ -677,19 +713,15 @@ flat(ZPOLY, 0.01, M(0xfbfbf9));
     const s = new THREE.Mesh(new THREE.BoxGeometry(len + t, h, t), m); s.position.copy(P((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, h / 2)); s.rotation.y = Math.atan2(dy, dx); gridG.add(s);
   });
 }
-'ABCDEFGH'.split('').forEach((L, i) => { if (i * 5 <= ZW) bubble(L, ZX0 + i * 5, ZY0 - 1.65, gridG); });
-for (let j = 0; j * 5 <= ZD; j++) bubble(String(j + 1), ZX0 - 1.65, ZY0 + j * 5, gridG);
-{ // cotas
-  const cm = new THREE.LineBasicMaterial({ color: 0x4a4a4a }), pts = [];
-  const x1 = 74.9124, yb = ZY0 + ZD + 1.6, xr = x1 + 1.6;
-  pts.push(P(ZX0, yb, 0.02), P(x1, yb, 0.02), P(xr, ZY0, 0.02), P(xr, ZY0 + ZD, 0.02));
-  for (const x of [ZX0, x1]) { pts.push(P(x, ZY0 + ZD + 0.4, 0.02), P(x, yb + 0.4, 0.02), P(x - 0.3, yb - 0.3, 0.02), P(x + 0.3, yb + 0.3, 0.02)); }
-  for (const y of [ZY0, ZY0 + ZD]) { pts.push(P(ZXR(y) + 0.4, y, 0.02), P(xr + 0.4, y, 0.02), P(xr - 0.3, y - 0.3, 0.02), P(xr + 0.3, y + 0.3, 0.02)); }
-  gridG.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), cm));
-  groundText((x1 - ZX0).toFixed(2) + ' m', (ZX0 + x1) / 2, yb + 0.75, 3.6, gridG);
-  groundText(ZD.toFixed(2) + ' m', xr + 0.75, ZY0 + ZD / 2, 3.6, gridG, { rot: Math.PI / 2 });
-  groundText('FRENTE ' + (72.49905 - ZX0).toFixed(2) + ' m', (ZX0 + 72.49905) / 2, ZY0 + 1.2, 3.6, gridG);
-  groundText('ÁREA DE PROYECTO · ' + Math.round(ZAREA).toLocaleString('es-MX') + ' m²', (ZX0 + x1) / 2, ZY0 + ZD + 3.4, 13, gridG, { weight: 600, color: '#4a4a4a' });
+'ABCDEFGHIJKLMNO'.split('').forEach((L, i) => { if (i * 5 <= 72.5) bubble(L, ZX0 + i * 5, ZY0 - 1.65, gridG); });
+for (let j = 0; j * 5 <= ZD; j++) bubble(String(j + 1), XL(j * 5) - 1.65, ZY0 + j * 5, gridG);
+{ // cotas de linderos
+  const ang = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
+  const L = LOT, side = (i, txt, off) => { const a = L[i], b = L[(i + 1) % L.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / len, ny = (b[0] - a[0]) / len; groundText(txt || len.toFixed(2) + ' m', (a[0] + b[0]) / 2 + nx * off, (a[1] + b[1]) / 2 + ny * off, 3.6, gridG, { rot: ang(a, b) }); };
+  side(0, '23.50 m', 1.1); side(4, '37.00 m', 1.1); side(5, '71.50 m', 1.3); side(6, '72.50 m', 1.3); side(7, '71.50 m', 1.3);
+  groundText('FRACCIÓN AJENA', 29.5, 11, 9, gridG, { weight: 600, color: '#77776f' });
+  groundText('12.00 × 20.00 m', 29.5, 8.6, 7, gridG, { color: '#77776f' });
+  groundText('ÁREA DE PROYECTO · TODO EL TERRENO · ' + fmtA(ZAREA) + ' m²', (2.41287 + 74.9124) / 2, ZD + 3, 26, gridG, { weight: 600, color: '#4a4a4a' });
 }
 
 /* ---------- piezas ---------- */
@@ -1015,7 +1047,7 @@ chipsE.innerHTML = ['perg', 'mesa', 'arbol', 'persona', 'auto'].map(k => `<butto
 const undoBtn = $('bUndo'); undoBtn.disabled = true;
 
 function zoneStats() {
-  const inZ = it => { const b = bbox(shape(it)); return [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]].every(([x, y]) => x >= ZX0 - 1e-6 && y >= ZY0 - 1e-6 && y <= ZY0 + ZD + 1e-6 && x <= ZXR(y) + 1e-6); };
+  const inZ = it => inLot(shape(it));
   const r = { alta: 0, c20: 0, c40: 0, ban: 0, area: 0, locales: 0, mesa: 0, auto: 0, arbol: 0, perg: 0, pergA: 0, fuera: 0 };
   for (const it of state.items) {
     if (!inZ(it)) { if (isCont(it)) r.fuera++; continue; }
@@ -1221,6 +1253,11 @@ let drag = null, downEmpty = null; const pointers = new Set();
 function onDown(e, forceId) {
   pointers.add(e.pointerId);
   if (pointers.size > 1) { if (drag) cancelDrag(); controls.enabled = true; return; }
+  if (measOn && !forceId) {
+    const mh = measHit(e);
+    if (mh) { tween = null; controls.enabled = false; drag = { mode: 'mpt', m: mh.m, i: mh.i, pid: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false, bak: JSON.stringify(mh.m.pts) }; return; }
+    downMeas = [e.clientX, e.clientY]; return;
+  }
   const h = forceId ? { id: forceId, acc: null } : pick(e);
   if (!h) { downEmpty = [e.clientX, e.clientY]; return; }
   downEmpty = null; tween = null;
@@ -1264,6 +1301,10 @@ addEventListener('pointermove', e => {
       }
     }
   }
+  if (drag.mode === 'mpt') {
+    const q = planPoint(e); if (!q) return;
+    drag.m.pts[drag.i] = measSnap(q.x, q.y); renderMeas(); return;
+  }
   if (drag.mode === 'item') {
     const p = planPoint(e); if (!p) return;
     const it = drag.it, q = snapPos(it, p.x + drag.off.x, p.y + drag.off.y);
@@ -1294,6 +1335,20 @@ addEventListener('pointermove', e => {
 });
 function endDrag(e) {
   pointers.delete(e.pointerId);
+  if (!drag && downMeas) {
+    const ok = (e.target === cv || (e.target.closest && e.target.closest('#labels'))) && Math.hypot(e.clientX - downMeas[0], e.clientY - downMeas[1]) < 6;
+    downMeas = null; if (ok && measOn) measClick(e); return;
+  }
+  if (drag && drag.mode === 'mpt' && e.pointerId === drag.pid) {
+    const d = drag; drag = null; controls.enabled = true;
+    if (!d.moved) { // toque sobre un punto: cerrar área o terminar
+      const c = d.m, n = c.pts.length;
+      if (meas.cur === c.id && !c.closed && d.i === 0 && n >= 3) { c.closed = true; meas.cur = null; toast(`M${c.n} · área ${fmtA(polyArea(c.pts))} m²`, false, 3000); }
+      else if (meas.cur === c.id && !c.closed && d.i === n - 1 && n >= 2) meas.cur = null;
+      else if (meas.cur !== c.id) { const cc = meas.list.find(m => m.id === meas.cur); if (cc && cc.pts.length < 2) meas.list = meas.list.filter(m => m !== cc); meas.cur = c.id; }
+    }
+    saveMeas(); renderMeas(); return;
+  }
   if (!drag) {
     if (downEmpty && e.target === cv && Math.hypot(e.clientX - downEmpty[0], e.clientY - downEmpty[1]) < 5) select(null);
     downEmpty = null; return;
@@ -1323,6 +1378,7 @@ addEventListener('pointerup', endDrag);
 addEventListener('pointercancel', e => { pointers.delete(e.pointerId); if (drag && e.pointerId === drag.pid) cancelDrag(); });
 function cancelDrag() {
   const d = drag; drag = null; controls.enabled = true; if (!d || !d.moved) return;
+  if (d.mode === 'mpt') { d.m.pts = JSON.parse(d.bak); renderMeas(); return; }
   if (d.mode === 'item') { if (d.isNew) { removeItem(d.it.id); select(null); } else { Object.assign(d.it, d.start); buildItem(d.it); updateSelMarks(); } }
   else if (d.mode === 'acc') { d.it.acc = JSON.parse(d.bak); d.it._badAcc = null; buildItem(d.it); renderInfo(); }
 }
@@ -1334,7 +1390,7 @@ function newItem(k) {
 }
 function viewCenterPlan() {
   ray.setFromCamera(new THREE.Vector2(0, innerWidth <= 760 ? 0.1 : 0), camera); plane.constant = 0;
-  if (ray.ray.intersectPlane(plane, hitV)) { const x = hitV.x + CX, y = CY - hitV.z; const yy = Math.max(ZY0, Math.min(ZY0 + ZD, y)); return { x: Math.max(ZX0, Math.min(ZXR(yy), x)), y: yy }; }
+  if (ray.ray.intersectPlane(plane, hitV)) { const x = hitV.x + CX, y = CY - hitV.z; return { x: Math.max(ZX0, Math.min(ZX0 + ZW, x)), y: Math.max(ZY0, Math.min(ZY0 + ZD, y)) }; }
   return { x: CX, y: CY };
 }
 function addAtCenter(k) {
@@ -1362,6 +1418,7 @@ function addAccAuto(t) {
 /* ---------- teclado ---------- */
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
+  if (measOn && (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Enter')) { e.preventDefault(); if (e.key === 'Escape' || e.key === 'Enter') { if (meas.cur) $('mNew').click(); else if (e.key === 'Escape') setMeas(false); } else $('mUndo').click(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
   else if (e.key === 'r' || e.key === 'R') rotateSel();
   else if (e.key === 'Delete' || e.key === 'Backspace') toolDelete();
@@ -1425,7 +1482,7 @@ function navStep(kind, k) {
 {
   let rep = null;
   const stop = () => { if (rep) { clearInterval(rep.iv); clearTimeout(rep.to); rep = null; } };
-  for (const b of document.querySelectorAll('#nav button')) {
+  for (const b of document.querySelectorAll('#nav button[data-n]')) {
     const n = b.dataset.n;
     b.addEventListener('pointerdown', e => {
       e.preventDefault(); stop(); navStep(n, 1);
@@ -1436,6 +1493,86 @@ function navStep(kind, k) {
   }
   addEventListener('blur', stop);
 }
+
+/* ---------- herramienta de medir (distancias y áreas) ---------- */
+let measOn = false, meas = { list: [], cur: null }, downMeas = null, mSeq = 1;
+try { const s = JSON.parse(localStorage.getItem('impahla-cfg-meas') || 'null'); if (s && Array.isArray(s.list)) { meas = { list: s.list, cur: null }; mSeq = s.seq || meas.list.length + 1; } } catch (e) { }
+const measG = new THREE.Group(); scene.add(measG);
+let measTags = [];
+const mLineM = new THREE.MeshBasicMaterial({ color: 0x1c1c1c }), mFillM = new THREE.MeshBasicMaterial({ color: 0x1c1c1c, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide });
+const mDotM = new THREE.MeshBasicMaterial({ color: 0xfafaf8 }), mDotCurM = new THREE.MeshBasicMaterial({ color: 0x1c1c1c });
+const mLen = m => { let L = 0; const n = m.pts.length; for (let i = 0; i < n - 1 + (m.closed ? 1 : 0); i++) { const a = m.pts[i], b = m.pts[(i + 1) % n]; L += Math.hypot(b[0] - a[0], b[1] - a[1]); } return L; };
+const mTxt = m => m.closed ? `${fmtA(polyArea(m.pts))} m² · perímetro ${mLen(m).toFixed(2)} m` : `${mLen(m).toFixed(2)} m`;
+function saveMeas() { try { localStorage.setItem('impahla-cfg-meas', JSON.stringify({ list: meas.list, seq: mSeq })); } catch (e) { } }
+function mTag(txt, x, y, cls) { const el = document.createElement('div'); el.className = 'mtag ' + (cls || ''); el.textContent = txt; labelsEl.appendChild(el); measTags.push({ el, pos: P(x, y, 0.1) }); }
+function renderMeas() {
+  for (const c of [...measG.children]) { measG.remove(c); if (c.geometry && c.geometry !== dotG && c.geometry !== ringG) c.geometry.dispose(); }
+  measTags.forEach(t => t.el.remove()); measTags = [];
+  const show = $('cMeas').checked || measOn;
+  measG.visible = show;
+  meas.list.forEach((m, k) => {
+    const n = m.pts.length, cur = meas.cur === m.id;
+    for (let i = 0; i < n - 1 + (m.closed && n > 2 ? 1 : 0); i++) {
+      const a = m.pts[i], b = m.pts[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy); if (len < 1e-3) continue;
+      const s = new THREE.Mesh(new THREE.BoxGeometry(len, 0.03, 0.12), mLineM); s.position.copy(P((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0.06)); s.rotation.y = Math.atan2(dy, dx); s.renderOrder = 4; measG.add(s);
+      if (show && len >= 1) mTag(len.toFixed(2) + ' m', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 'seg');
+    }
+    if (m.closed && n > 2) { const f = flat(m.pts, 0.045, mFillM, measG); f.renderOrder = 3; }
+    if (measOn || cur) m.pts.forEach((p, i) => { const d = new THREE.Mesh(i === 0 && cur && !m.closed ? ringG : dotG, cur ? mDotCurM : mDotM); d.position.copy(P(p[0], p[1], 0.08)); measG.add(d); const r = new THREE.Mesh(ringG, mLineM); r.position.copy(P(p[0], p[1], 0.075)); measG.add(r); });
+    if (!show || !n) return;
+    let cx = m.pts[n - 1][0], cy = m.pts[n - 1][1];
+    if (m.closed) { cx = m.pts.reduce((a, p) => a + p[0], 0) / n; cy = m.pts.reduce((a, p) => a + p[1], 0) / n; }
+    if (n > 1) mTag(`M${m.n} · ` + (m.closed ? fmtA(polyArea(m.pts)) + ' m²' : mLen(m).toFixed(2) + ' m'), cx, cy, 'big');
+  });
+  const c = meas.list.find(m => m.id === meas.cur);
+  $('mNow').textContent = c ? (c.pts.length < 2 ? 'Toca el siguiente punto' : (c.closed ? 'Área ' : 'Distancia ') + mTxt(c) + (c.closed || c.pts.length < 3 ? '' : ' · toca el primer punto para cerrar el área')) : 'Toca el terreno para empezar una medición';
+  $('mUndo').disabled = !c; $('mNew').disabled = !c;
+  $('mList').innerHTML = meas.list.filter(m => m.pts.length > 1).map(m => `<li><i>M${m.n}</i><span>${m.closed ? 'Área ' : 'Distancia '}${mTxt(m)}</span><button data-del="${m.id}" title="Borrar M${m.n}" aria-label="Borrar M${m.n}">×</button></li>`).join('');
+}
+const dotG = new THREE.CylinderGeometry(0.2, 0.2, 0.05, 20), ringG = new THREE.CylinderGeometry(0.3, 0.3, 0.04, 20);
+function updateMeasTags() {
+  const w = innerWidth, h = innerHeight;
+  for (const t of measTags) {
+    tmp.copy(t.pos).project(camera);
+    const vis = measG.visible && tmp.z < 1 && tmp.z > -1 && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05 && (!t.el.classList.contains('seg') || camera.position.distanceTo(t.pos) < 90);
+    t.el.style.display = vis ? '' : 'none';
+    if (vis) t.el.style.transform = `translate(${((tmp.x + 1) / 2 * w).toFixed(1)}px,${((1 - tmp.y) / 2 * h).toFixed(1)}px) translate(-50%,-50%)`;
+  }
+}
+function measSnap(x, y) { // imán a esquinas de linderos y de contenedores, si no, a 5 cm
+  let best = null, bd = 0.6;
+  const cand = [...LOT];
+  for (const it of state.items) if (isCont(it) || KIND[it.k].grp === 'perg') { const b = bbox(shape(it)); cand.push([b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]); }
+  for (const m of meas.list) for (const p of m.pts) cand.push(p);
+  for (const c of cand) { const d = Math.hypot(c[0] - x, c[1] - y); if (d < bd) { bd = d; best = c; } }
+  return best ? [best[0], best[1]] : [Math.round(x / 0.05) * 0.05, Math.round(y / 0.05) * 0.05];
+}
+function measHit(e) { // punto existente bajo el dedo
+  const r = cv.getBoundingClientRect(), tol = e.pointerType === 'touch' ? 22 : 14; let best = null, bd = tol;
+  meas.list.forEach(m => m.pts.forEach((p, i) => { tmp.copy(P(p[0], p[1], 0.08)).project(camera); const sx = (tmp.x + 1) / 2 * r.width + r.left, sy = (1 - tmp.y) / 2 * r.height + r.top, d = Math.hypot(sx - e.clientX, sy - e.clientY); if (d < bd) { bd = d; best = { m, i }; } }));
+  return best;
+}
+function measClick(e) {
+  const q = planPoint(e); if (!q) return;
+  let c = meas.list.find(m => m.id === meas.cur);
+  if (!c || c.closed) { c = { id: 'm' + Date.now().toString(36), n: mSeq++, pts: [], closed: false }; meas.list.push(c); meas.cur = c.id; }
+  c.pts.push(measSnap(q.x, q.y)); saveMeas(); renderMeas();
+}
+function setMeas(on) {
+  measOn = on; $('bMeas').classList.toggle('on', on); $('bMeas').setAttribute('aria-pressed', on);
+  $('meas').classList.toggle('show', on); document.body.classList.toggle('measuring', on);
+  if (on) { select(null); if (innerWidth <= 760) closePanel(); if (!$('cMeas').checked) { $('cMeas').checked = true; } }
+  else { const c = meas.list.find(m => m.id === meas.cur); if (c && c.pts.length < 2) meas.list = meas.list.filter(m => m !== c); meas.cur = null; saveMeas(); }
+  renderMeas();
+}
+$('bMeas').addEventListener('click', () => setMeas(!measOn));
+$('mOff').onclick = () => setMeas(false);
+$('mUndo').onclick = () => { const c = meas.list.find(m => m.id === meas.cur); if (!c) return; if (c.closed) c.closed = false; else c.pts.pop(); if (!c.pts.length) { meas.list = meas.list.filter(m => m !== c); meas.cur = null; } saveMeas(); renderMeas(); };
+$('mNew').onclick = () => { const c = meas.list.find(m => m.id === meas.cur); if (c && c.pts.length < 2) meas.list = meas.list.filter(m => m !== c); meas.cur = null; saveMeas(); renderMeas(); };
+$('mClear').onclick = () => { if (!meas.list.length) return; meas = { list: [], cur: null }; mSeq = 1; saveMeas(); renderMeas(); toast('Mediciones borradas'); };
+$('mList').onclick = e => { const b = e.target.closest('[data-del]'); if (!b) return; meas.list = meas.list.filter(m => m.id !== b.dataset.del); if (meas.cur === b.dataset.del) meas.cur = null; saveMeas(); renderMeas(); };
+$('cMeas').addEventListener('change', renderMeas);
+renderMeas();
 
 /* ---------- vistas ---------- */
 const V = {
@@ -1540,7 +1677,7 @@ function tick(now) {
   if (!drag) controls.enabled = !tween;
   if (!tween) controls.update(); else camera.lookAt(controls.target);
   renderer.render(scene, camera);
-  updateTags(); updateCompass();
+  updateTags(); updateMeasTags(); updateCompass();
   requestAnimationFrame(tick);
 }
 camera.position.set(...V.lot[0]); controls.target.set(...V.lot[1]);

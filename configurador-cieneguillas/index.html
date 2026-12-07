@@ -194,7 +194,7 @@ table.t td+td{text-align:right;font-weight:500;white-space:nowrap}
     <button class="tile" data-view="lot" title="Todo el predio"><svg viewBox="0 0 24 24"><path d="M3 20 5 4h16v16z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="3 1.5"/><rect x="11" y="9" width="7" height="8" fill="currentColor" opacity=".35"/></svg><span>Predio</span></button>
     <button class="tile" id="bTop" title="Ver interiores (quitar techos)"><svg viewBox="0 0 24 24"><path d="M3 9v11h18V9" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2 7l4-4M22 7l-4-4" stroke="currentColor" stroke-width="1.3"/><path d="M12 9v11" stroke="currentColor" stroke-width=".8"/></svg><span>Sin techo</span></button>
     <button class="tile" id="bUndo" title="Deshacer"><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4 11h10a6 6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>Deshacer</span></button>
-    <button class="tile" id="bDemo" title="Cargar acomodo de ejemplo"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="13" y="4" width="8" height="5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="3" y="15" width="18" height="5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>Ejemplo</span></button>
+    <button class="tile" id="bDemo" title="Cargar el acomodo R4 (10 contenedores de 40' con velaria)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="13" y="4" width="8" height="5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="3" y="15" width="18" height="5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>R4</span></button>
   </div>
   <details id="more">
     <summary>Ajustes y resumen</summary>
@@ -300,8 +300,10 @@ const KIND = {
   persona: { name: 'Persona', short: 'Persona', R: 0.3, shape: 'circ', grp: 'persona' },
   auto: { name: 'Auto en cajón de 2.50 × 5.00 m', short: 'Auto', L: 2.5, W: 5.0, shape: 'rect', grp: 'auto' },
   perg: { name: 'Pérgola', short: 'Pérgola', L: 6, W: 4, shape: 'rect', grp: 'perg' },
+  vela: { name: 'Velaria con 4 apoyos de concreto', short: 'Velaria', L: 15, W: 17, shape: 'rect', grp: 'perg' },
 };
 const PSIZES = [[4, 4], [6, 4], [8, 6], [12, 8], [16, 12]];
+const VSIZES = [[12, 14], [15, 17], [18, 20]];
 // holguras mínimas libres entre piezas (m)
 const CLR = {
   cont: { cont: 0, mesa: 0.9, arbol: 1.0, persona: 0.15, auto: 1.2 },
@@ -312,7 +314,7 @@ const CLR = {
   perg: { perg: 0, cont: 0.3, arbol: 0.5, auto: 0.5, mesa: null, persona: null },
 };
 const clr = (a, b) => (CLR[a] && CLR[a][b] !== undefined) ? CLR[a][b] : (CLR[b] && CLR[b][a] !== undefined ? CLR[b][a] : 0); // null = puede ir debajo
-const FAC = { cortina: 'Local con cortina', carrito: 'Carrito de comida', vidrio: 'Canceles de vidrio' };
+const FAC = { cortina: 'Local con cortina', carrito: 'Carrito de comida', vidrio: 'Canceles de vidrio', sanitario: 'Sanitarios' };
 const COLORS = [['blanco', 'Blanco', 0xf4f4f0], ['grafito', 'Gris grafito', 0x5d6268], ['verde', 'Verde petróleo', 0x2f5450], ['oxido', 'Café óxido', 0x74503d], ['crema', 'Crema', 0xe6dcc4]];
 const ACC = {
   puerta: { name: 'Puerta', f: 1, type: 'wall', w: 0.9, z0: 0, z1: 2.1 },
@@ -338,7 +340,7 @@ function nextId(prefix) {
   const used = new Set(state.items.map(i => i.id));
   for (let n = 1; ; n++) { const id = prefix + '-' + String(n).padStart(2, '0'); if (!used.has(id)) return id; }
 }
-const PFX = { c20: 'C', c40: 'C', ban: 'S', mesa: 'M', arbol: 'A', persona: 'P', auto: 'E', perg: 'PG' };
+const PFX = { c20: 'C', c40: 'C', ban: 'S', mesa: 'M', arbol: 'A', persona: 'P', auto: 'E', perg: 'PG', vela: 'V' };
 const save = () => { try { localStorage.setItem('impahla-cfg-cieneguillas', JSON.stringify(state)); } catch (e) { } };
 function pushHist(snap) { hist.push(snap || JSON.stringify(state)); if (hist.length > 80) hist.shift(); undoBtn.disabled = false; }
 
@@ -498,6 +500,13 @@ function facadeOps(it) {
   const L = KIND[it.k].L, ops = [];
   if (it.k === 'ban') return [{ wall: 'F', u0: -2.65, u1: -1.75, z0: 0, z1: 2.1, kind: 'puertaM' }, { wall: 'F', u0: 1.75, u1: 2.65, z0: 0, z1: 2.1, kind: 'puertaH' }];
   const n = nParts(it), pw = L / n;
+  if (it.fac === 'sanitario') { // contenedor adaptado a sanitarios: mujeres, hombres y cabina accesible
+    const ks = ['puertaM', 'puertaH'];
+    for (let i = 0; i < n; i++) { const c = -L / 2 + (i + 0.5) * pw - (i === n - 1 ? 1.0 : 0); ops.push({ wall: 'F', u0: c - 0.45, u1: c + 0.45, z0: 0, z1: 2.1, kind: ks[i % 2] }); }
+    ops.push({ wall: 'F', u0: L / 2 - 1.45, u1: L / 2 - 0.45, z0: 0, z1: 2.1, kind: 'puerta' });
+    for (let i = 0; i < n; i++) { const c = -L / 2 + (i + 0.5) * pw - (i === n - 1 ? 1.0 : 0); ops.push({ wall: 'B', u0: c - 0.6, u1: c + 0.6, z0: 1.85, z1: 2.35, kind: 'ventana' }); }
+    return ops;
+  }
   for (let i = 0; i < n; i++) {
     const a = -L / 2 + i * pw, c = a + pw / 2;
     if (it.fac === 'cortina') { const w = Math.min(pw - 0.7, 3.6); ops.push({ wall: 'F', u0: c - w / 2, u1: c + w / 2, z0: 0, z1: 2.35, kind: 'cortina' }); }
@@ -920,6 +929,50 @@ function buildBath(g, fl) {
   sinkCounter(2.66, -1.1, -0.05, 2);
 }
 
+/* ---------- velaria (cubierta tensada de 4 puntas sobre columnas de concreto) ---------- */
+const VELA_HI = 6.40, VELA_LO = 4.20, VELA_COL = 0.45;
+const mSail = new THREE.MeshLambertMaterial({ color: 0xfdfdfb, side: THREE.DoubleSide, transparent: true, opacity: 0.93 });
+function velaGeom(A0, B0) {
+  // membrana en paraboloide hiperbólico: dos puntas altas en diagonal y dos bajas, bordes con cable curvo hacia adentro
+  const A = A0 - 1.0, B = B0 - 1.0, k = 0.085, n = 28;
+  const h = (u, v) => (1 - u) * (1 - v) * VELA_HI + u * (1 - v) * VELA_LO + u * v * VELA_HI + (1 - u) * v * VELA_LO;
+  const pt = (u, v) => [(u - 0.5) * A * (1 - k * 4 * v * (1 - v)), h(u, v), (v - 0.5) * B * (1 - k * 4 * u * (1 - u))];
+  return { A, B, n, pt, h };
+}
+function velaArea(it) {
+  const { a: A0, b: B0 } = dims({ k: 'vela', sz: it.sz, r: 0 }), { n, pt } = velaGeom(A0, B0), ring = [];
+  for (let i = 0; i < n; i++) ring.push(pt(i / n, 0)); for (let j = 0; j < n; j++) ring.push(pt(1, j / n));
+  for (let i = n; i > 0; i--) ring.push(pt(i / n, 1)); for (let j = n; j > 0; j--) ring.push(pt(0, j / n));
+  let s = 0; ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length]; s += p[0] * q[2] - q[0] * p[2]; }); return Math.abs(s / 2);
+}
+function buildVela(it, g) {
+  const { a: A0, b: B0 } = dims({ k: 'vela', sz: it.sz, r: 0 }), { n, pt } = velaGeom(A0, B0);
+  const pos = [], idx = [];
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) pos.push(...pt(i / n, j / n));
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const sail = new THREE.Mesh(geo, mSail); sail.castShadow = true; sail.renderOrder = 1; g.add(sail);
+  const V = (u, v) => new THREE.Vector3(...pt(u, v));
+  const line = (pts, m) => g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), m));
+  // cable de borde
+  const ring = []; for (let i = 0; i <= n; i++) ring.push(V(i / n, 0)); for (let j = 1; j <= n; j++) ring.push(V(1, j / n));
+  for (let i = n - 1; i >= 0; i--) ring.push(V(i / n, 1)); for (let j = n - 1; j >= 0; j--) ring.push(V(0, j / n));
+  line(ring, lineM);
+  // costuras de la membrana
+  for (let s = 1; s < 8; s++) { const pts = []; for (let j = 0; j <= n; j++) pts.push(V(s / 8, j / n)); line(pts, lineFaint); }
+  // columnas de concreto en las 4 puntas
+  const corners = [[-1, -1, VELA_HI], [1, -1, VELA_LO], [1, 1, VELA_HI], [-1, 1, VELA_LO]];
+  for (const [sx, sz, hc] of corners) {
+    const x = sx * A0 / 2, z = sz * B0 / 2, H = hc + 0.45;
+    bx(1.1, 0.3, 1.1, mConc, x, 0.15, z, g, { lm: lineThin });                                  // dado / zapata
+    bx(VELA_COL, H, VELA_COL, mConc, x, 0.3 + H / 2, z, g, { lm: lineM });                         // columna
+    bx(VELA_COL + 0.1, 0.12, VELA_COL + 0.1, mDark, x, 0.3 + H - 0.06, z, g, { edges: false });    // placa de remate
+    const c = V(sx > 0 ? 1 : 0, sz > 0 ? 1 : 0), top = new THREE.Vector3(x, hc + 0.3, z);
+    line([top, c], lineM);                                                                         // tensor
+    const pl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), mDark); pl.position.copy(c); g.add(pl);
+  }
+}
+
 const crownG = new THREE.IcosahedronGeometry(1, 1), mCrown = M(0xf6f6f2);
 function buildItem(it) {
   const old = groups.get(it.id); if (old) { scene.remove(old); disposeGroup(old); }
@@ -948,6 +1001,8 @@ function buildItem(it) {
     }
     for (let j = 0; j <= nz; j++) { const z = -B0 / 2 + 0.1 + j * (B0 - 0.2) / nz; bx(A0 + 0.3, 0.22, 0.1, mP, 0, H - 0.11, z, g, { lm: lineThin }); }
     for (let x = -A0 / 2 + 0.25; x <= A0 / 2 - 0.2; x += 0.5) bx(0.06, 0.12, B0 + 0.4, mWhite, x, H + 0.06, 0, g, { lm: lineFaint });
+  } else if (k === 'vela') {
+    buildVela(it, g);
   } else if (k === 'auto') {
     const v = [[-1.25, -2.5], [1.25, -2.5], [1.25, 2.5], [-1.25, 2.5]].map(([x, z]) => new THREE.Vector3(x, 0.03, z)); v.push(v[0]);
     g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(v), new THREE.LineBasicMaterial({ color: 0x5a5a56 })));
@@ -1028,6 +1083,7 @@ const ICON = {
   arbol: '<svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7.5" fill="none" stroke="currentColor"/><path d="M9 1.5v15M1.5 9h15M3.7 3.7l10.6 10.6M14.3 3.7 3.7 14.3" stroke="currentColor" stroke-width=".5"/></svg>',
   persona: '<svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="4" r="2.2" fill="currentColor"/><path d="M5.5 17V9.5a3.5 3.5 0 0 1 7 0V17z" fill="currentColor"/></svg>',
   perg: '<svg width="18" height="18" viewBox="0 0 18 18"><rect x="1.5" y="3" width="15" height="12" fill="none" stroke="currentColor"/><path d="M4 3v12M7 3v12M10 3v12M13 3v12" stroke="currentColor" stroke-width=".6"/><rect x="0.5" y="2" width="2" height="2" fill="currentColor"/><rect x="15.5" y="2" width="2" height="2" fill="currentColor"/><rect x="0.5" y="14" width="2" height="2" fill="currentColor"/><rect x="15.5" y="14" width="2" height="2" fill="currentColor"/></svg>',
+  vela: '<svg width="18" height="18" viewBox="0 0 18 18"><path d="M2.5 3.5Q9 6.5 15.5 2.5Q12.5 9 15.5 15.5Q9 12 2.5 14.5Q5.5 9 2.5 3.5z" fill="#fafaf8" stroke="currentColor"/><path d="M2.5 3.5 15.5 15.5" stroke="currentColor" stroke-width=".4"/><rect x="1.5" y="2.5" width="2" height="2" fill="currentColor"/><rect x="14.5" y="1.5" width="2" height="2" fill="currentColor"/><rect x="14.5" y="14.5" width="2" height="2" fill="currentColor"/><rect x="1.5" y="13.5" width="2" height="2" fill="currentColor"/></svg>',
   auto: '<svg width="18" height="18" viewBox="0 0 18 18"><rect x="4.5" y="1" width="9" height="16" fill="none" stroke="currentColor" stroke-dasharray="2 1.2"/><rect x="6" y="3" width="6" height="12" rx="1.5" fill="#fafaf8" stroke="currentColor"/><rect x="6.8" y="6" width="4.4" height="4" fill="currentColor"/></svg>',
 };
 const AI = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">${d}</svg>`;
@@ -1043,7 +1099,7 @@ const AICON = {
 };
 const chipsC = $('chipsC'), chipsE = $('chipsE');
 chipsC.innerHTML = ['c20', 'c40', 'ban'].map(k => `<button class="tile" data-k="${k}" title="${KIND[k].name}">${ICON[k]}<span>${KIND[k].short}</span><span class="n" id="n_${k}"></span></button>`).join('');
-chipsE.innerHTML = ['perg', 'mesa', 'arbol', 'persona', 'auto'].map(k => `<button class="tile" data-k="${k}" title="${KIND[k].name}">${ICON[k]}<span>${KIND[k].short}</span></button>`).join('');
+chipsE.innerHTML = ['perg', 'vela', 'mesa', 'arbol', 'persona', 'auto'].map(k => `<button class="tile" data-k="${k}" title="${KIND[k].name}">${ICON[k]}<span>${KIND[k].short}</span></button>`).join('');
 const undoBtn = $('bUndo'); undoBtn.disabled = true;
 
 function zoneStats() {
@@ -1052,7 +1108,7 @@ function zoneStats() {
   for (const it of state.items) {
     if (!inZ(it)) { if (isCont(it)) r.fuera++; continue; }
     if (isCont(it)) { r[it.k]++; if (it.lvl) r.alta++; else r.area += KIND[it.k].L * WC; if (it.k !== 'ban') r.locales += nParts(it); }
-    else if (it.k === 'perg') { r.perg++; const d = dims(it); r.pergA += d.a * d.b; }
+    else if (it.k === 'perg' || it.k === 'vela') { r.perg++; const d = dims(it); r.pergA += it.k === 'vela' ? velaArea(it) : d.a * d.b; }
     else if (r[it.k] !== undefined) r[it.k]++;
   }
   return r;
@@ -1062,7 +1118,7 @@ function refreshUI() {
   updateTools();
   const z = zoneStats(), pct = z.area / ZAREA * 100;
   const rows = [["Contenedores 20'", z.c20], ["Contenedores 40'", z.c40], ['Módulo de baños', z.ban], ['En planta alta', z.alta], ['Locales (por divisiones)', z.locales],
-  ['Desplante de contenedores', z.area.toFixed(2) + ' m²'], ['Ocupación del área', pct.toFixed(1) + ' %'], ['Mesas · asientos', z.mesa + ' · ' + z.mesa * 4], ['Cajones con auto', z.auto], ['Árboles', z.arbol], ['Pérgolas · m² cubiertos', z.perg + ' · ' + z.pergA.toFixed(0)]];
+  ['Desplante de contenedores', z.area.toFixed(2) + ' m²'], ['Ocupación del área', pct.toFixed(1) + ' %'], ['Mesas · asientos', z.mesa + ' · ' + z.mesa * 4], ['Cajones con auto', z.auto], ['Árboles', z.arbol], ['Pérgolas y velarias · m² cubiertos', z.perg + ' · ' + z.pergA.toFixed(0)]];
   if (z.fuera) rows.push(['Contenedores fuera del área', z.fuera]);
   const tb = $('sumTab'); tb.textContent = '';
   for (const [a, b] of rows) { const tr = document.createElement('tr'); const t1 = document.createElement('td'), t2 = document.createElement('td'); t1.textContent = a; t2.textContent = b; tr.append(t1, t2); tb.appendChild(tr); }
@@ -1109,12 +1165,17 @@ function renderInfo() {
   } else {
     const g = K.grp, list = Object.keys(CLR).filter(x => x !== 'persona' || g !== 'persona').map(x => [x, clr(g, x)]).filter(([, v]) => v > 0);
     const nm = { cont: 'contenedores', mesa: 'mesas', arbol: 'árboles', persona: 'personas', auto: 'autos', perg: 'pérgolas' };
-    if (g === 'perg') {
+    if (it.k === 'vela') {
+      const { a: A0, b: B0 } = dims({ k: 'vela', sz: it.sz, r: 0 });
+      h += `<div class="lab" style="margin-top:10px">Distancia entre apoyos</div><div class="g3" id="pszB">${VSIZES.map(([a, b]) => `<button data-w="${a}" data-d="${b}" class="${A0 === a && B0 === b ? 'on' : ''}">${a} × ${b} m</button>`).join('')}</div>`;
+      h += `<table class="t" style="margin-top:10px"><tbody><tr><td>Sombra en planta (aprox.)</td><td>${velaArea(it).toFixed(0)} m²</td></tr><tr><td>Altura de las puntas</td><td>${VELA_LO.toFixed(2)} y ${VELA_HI.toFixed(2)} m</td></tr><tr><td>Apoyos</td><td>4 columnas de concreto de 45 cm</td></tr><tr><td>Membrana</td><td>PVC tensado, blanco</td></tr></tbody></table>`;
+    }
+    if (it.k === 'perg') {
       const { a: A0, b: B0 } = dims({ k: 'perg', sz: it.sz, r: 0 });
       h += `<div class="lab" style="margin-top:10px">Tamaño</div><div class="g3" id="pszB">${PSIZES.map(([a, b]) => `<button data-w="${a}" data-d="${b}" class="${A0 === a && B0 === b ? 'on' : ''}">${a} × ${b} m</button>`).join('')}</div>`;
       h += `<table class="t" style="margin-top:10px"><tbody><tr><td>Superficie cubierta</td><td>${(A0 * B0).toFixed(2)} m²</td></tr><tr><td>Altura libre</td><td>2.80 m</td></tr><tr><td>Estructura</td><td>Postes y vigas de acero, celosía blanca</td></tr></tbody></table>`;
     }
-    if (g === 'perg' || g === 'mesa' || g === 'persona') h += `<p>${g === 'perg' ? 'Mesas y personas pueden ir debajo.' : 'Puede ir debajo de una pérgola.'}</p>`;
+    if (g === 'perg' || g === 'mesa' || g === 'persona') h += `<p>${g === 'perg' ? 'Mesas y personas pueden ir debajo.' : 'Puede ir debajo de una pérgola o velaria.'}</p>`;
     h += `<p>Holgura libre mínima a ${list.map(([x, v]) => nm[x] + ' ' + v.toFixed(2) + ' m').join(', ')}.${g !== 'persona' ? ' No puede invadir el pasillo de 1.20 m frente a los contenedores.' : ''}</p>`;
 
   }
@@ -1430,7 +1491,7 @@ addEventListener('keydown', e => {
 });
 function undo() { if (!hist.length) return; state = JSON.parse(hist.pop()); undoBtn.disabled = !hist.length; if (openId && !state.items.some(i => i.id === openId)) openId = null; const s = selId; rebuildAll(); select(state.items.some(i => i.id === s) ? s : null); save(); }
 undoBtn.onclick = undo;
-$('bDemo').onclick = () => { pushHist(); openId = null; state = demo(); rebuildAll(); select(null); save(); toast('Acomodo de ejemplo cargado'); };
+$('bDemo').onclick = () => { pushHist(); openId = null; state = demo(); rebuildAll(); select(null); save(); toast('Acomodo R4 cargado'); };
 $('bClear').onclick = () => { if (!state.items.length) return; pushHist(); openId = null; state = { items: [] }; rebuildAll(); select(null); save(); toast('Área vacía. Puedes deshacer.'); };
 function renderSlots() {
   let h = '';
@@ -1599,7 +1660,34 @@ function closePanel() { panel.classList.remove('open'); menu.setAttribute('aria-
 menu.addEventListener('click', () => { const o = panel.classList.toggle('open'); menu.setAttribute('aria-expanded', o); menu.textContent = o ? '✕' : '☰'; if (o) info.classList.remove('show'); else renderInfo(); });
 
 /* ---------- acomodo de ejemplo ---------- */
-function demo() {
+function r4State() {
+  // Acomodo R4 reconstruido de las capturas del configurador (6 dic 2026): 10 contenedores de 40', velaria de 4 apoyos y 10 cajones.
+  const items = [];
+  const C = (id, x0, y0, r, fac, parts, col, giro, extra) => {
+    const it = Object.assign({ id, k: 'c40', r, fac, parts, col, giro: giro || '', acc: [] }, extra || {});
+    const { a, b } = dims(it); it.x = x0 + a / 2; it.y = y0 + b / 2; items.push(it);
+  };
+  C('C-01', 1.50, 24.00, 0, 'cortina', 3, 'blanco', 'Farmacia · Papelería · Recargas');
+  C('C-02', 19.76, 24.00, 0, 'vidrio', 2, 'blanco', 'Minisúper y cafetería');
+  C('C-03', 19.76, 24.00, 0, 'vidrio', 2, 'blanco', 'Consultorios en planta alta', { lvl: 1, st: 'R' });
+  C('C-10', 1.50, 28.50, 1, 'cortina', 3, 'blanco');
+  C('C-04', 2.00, 42.00, 1, 'carrito', 2, 'grafito');
+  C('C-08', 4.50, 55.50, 0, 'vidrio', 3, 'blanco');
+  C('C-09', 4.50, 55.50, 0, 'vidrio', 3, 'blanco', '', { lvl: 1, st: 'FR' });
+  C('C-07', 16.69, 55.50, 0, 'sanitario', 2, 'verde', 'Sanitarios · mujeres, hombres y accesible');
+  C('C-06', 29.50, 42.00, 3, 'cortina', 3, 'blanco');
+  C('C-05', 29.50, 28.50, 3, 'carrito', 3, 'grafito');
+  items.push({ id: 'V-01', k: 'vela', x: 17.0, y: 40.5, r: 0, sz: [15, 17] });
+  let n = 1;
+  for (const x of [12, 17, 22]) for (const y of [36, 40.5, 45]) items.push({ id: 'M-' + String(n++).padStart(2, '0'), k: 'mesa', x, y, r: 0 });
+  n = 1; for (const [x, y] of [[7, 29], [27, 29], [7.5, 52.5], [27, 52.5]]) items.push({ id: 'A-' + String(n++).padStart(2, '0'), k: 'arbol', x, y, r: 0 });
+  n = 1; for (const [x, y] of [[14.2, 38.4], [19.6, 43.2], [12.6, 47.5], [24.8, 37.2], [16.6, 30.2], [16.8, 21.8], [5.2, 21.6], [26.2, 44.5], [9.2, 33.5]]) items.push({ id: 'P-' + String(n++).padStart(2, '0'), k: 'persona', x, y, r: 0 });
+  n = 1; for (const y of [6.5, 17.5]) for (const x of [2.75, 6.25, 9.75, 13.25, 16.75]) items.push({ id: 'E-' + String(n++).padStart(2, '0'), k: 'auto', x, y, r: 0 });
+  return { items };
+}
+
+function demo() { return r4State(); }
+function demoR3() {
   const items = [], Z = (u, v) => [OX0 + u, OY0 + v];
   const C = (k, u0, v0, r, fac, parts, giro, col, acc) => {
     const it = { id: 'C-' + String(items.filter(i => i.k !== 'ban' && KIND[i.k].grp === 'cont').length + 1).padStart(2, '0'), k, r, fac, parts, col: col || 'blanco', giro, acc: acc || [] };

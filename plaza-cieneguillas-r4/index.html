@@ -209,11 +209,18 @@ table.t td+td{text-align:right;font-weight:500;white-space:nowrap}
     <label class="tg"><input type="checkbox" id="cCars" checked> Autos</label>
     <label class="tg"><input type="checkbox" id="cTables" checked> Mesas</label>
     <label class="tg"><input type="checkbox" id="cGrid" checked> Cuadrícula y cotas</label>
+    <label class="tg"><input type="checkbox" id="cMeas" checked> Mediciones</label>
     <div class="lab">Resumen</div>
     <table class="t"><tbody id="sumTab"></tbody></table>
   </details>
 </aside>
 
+<section id="meas" class="card" aria-live="polite">
+  <div class="mh"><b>Medir</b><span>Toca el terreno para poner puntos · toca el primer punto para cerrar un área · arrastra un punto para moverlo</span></div>
+  <div class="now" id="mNow">Toca el terreno para empezar</div>
+  <div class="mb"><button id="mUndo">Quitar punto</button><button id="mNew">Terminar</button><button id="mClear">Borrar todas</button><button id="mOff">Cerrar</button></div>
+  <ul id="mList"></ul>
+</section>
 <section id="info" class="card" aria-live="polite"></section>
 <div id="nav" role="group" aria-label="Acercar, alejar y desplazar">
   <button class="zi" data-n="in" title="Acercar" aria-label="Acercar"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -222,6 +229,7 @@ table.t td+td{text-align:right;font-weight:500;white-space:nowrap}
   <button class="le" data-n="left" title="Mover a la izquierda" aria-label="Mover a la izquierda"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <button class="ce" data-n="home" title="Volver a encuadrar" aria-label="Volver a encuadrar"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <button class="ri" data-n="right" title="Mover a la derecha" aria-label="Mover a la derecha"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="me" id="bMeas" title="Medir distancias y áreas" aria-label="Medir distancias y áreas" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 16.5 16.5 3l4.5 4.5L7.5 21z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M7 13l2 2M10 10l2.5 2.5M13 7l2 2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
   <button class="dn" data-n="down" title="Mover hacia el frente" aria-label="Mover hacia el frente"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </div>
 <div id="foot" class="card">
@@ -1177,12 +1185,116 @@ function pick(e) {
   return null;
 }
 let down = null;
-function onDown(e) { stopTour(); down = { x: e.clientX, y: e.clientY }; }
+function onDown(e) {
+  stopTour();
+  if (measOn) {
+    const mh = measHit(e);
+    if (mh) { tween = null; controls.enabled = false; mdrag = { m: mh.m, i: mh.i, pid: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false }; cv.setPointerCapture(e.pointerId); return; }
+    downMeas = [e.clientX, e.clientY]; return;
+  }
+  down = { x: e.clientX, y: e.clientY };
+}
+cv.addEventListener('pointermove', e => { if (!mdrag || e.pointerId !== mdrag.pid) return; if (Math.hypot(e.clientX - mdrag.sx, e.clientY - mdrag.sy) > 5) mdrag.moved = true; if (!mdrag.moved) return; const q = planPoint(e); if (!q) return; mdrag.m.pts[mdrag.i] = [Math.round(q.x / 0.05) * 0.05, Math.round(q.y / 0.05) * 0.05]; renderMeas(); });
 cv.addEventListener('pointerup', e => {
-  if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y) > 7; down = null; if (moved) return;
+  if (mdrag && e.pointerId === mdrag.pid) { const m = mdrag.m, i = mdrag.i; if (!mdrag.moved) { mdrag = null; controls.enabled = true; if (m.id === meas.cur && !m.closed && i === 0 && m.pts.length > 2) m.closed = true; else meas.cur = m.id; saveMeas(); renderMeas(); return; } m.pts[i] = measSnap(...m.pts[i]); mdrag = null; controls.enabled = true; saveMeas(); renderMeas(); return; }
+  if (downMeas) { const ok = Math.hypot(e.clientX - downMeas[0], e.clientY - downMeas[1]) < 6; downMeas = null; if (ok && measOn) measClickV(e); }
+});
+function measClickV(e) {
+  const c = meas.list.find(m => m.id === meas.cur), h = measHit(e);
+  if (c && !c.closed && c.pts.length > 2 && h && h.m === c && h.i === 0) { c.closed = true; saveMeas(); renderMeas(); return; }
+  measClick(e);
+}
+cv.addEventListener('pointerup', e => {
+  if (measOn || !down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y) > 7; down = null; if (moved) return;
   const id = pick(e); if (id) select(id, true); else if (selId) select(null);
 });
 cv.addEventListener('wheel', () => stopTour(), { passive: true });
+
+
+/* ---------- medir: utilidades del visor ---------- */
+const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitV = new THREE.Vector3();
+function planPoint(e) { const r = cv.getBoundingClientRect(); mouse.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(mouse, camera); if (!ray.ray.intersectPlane(plane, hitV)) return null; return { x: hitV.x + CX, y: CY - hitV.z }; }
+let mdrag = null;
+/* ---------- herramienta de medir (distancias y áreas) ---------- */
+let measOn = false, meas = { list: [], cur: null }, downMeas = null, mSeq = 1;
+try { const s = JSON.parse(localStorage.getItem('impahla-r4-meas') || 'null'); if (s && Array.isArray(s.list)) { meas = { list: s.list, cur: null }; mSeq = s.seq || meas.list.length + 1; } } catch (e) { }
+const measG = new THREE.Group(); scene.add(measG);
+let measTags = [];
+const mLineM = new THREE.MeshBasicMaterial({ color: 0x1c1c1c }), mFillM = new THREE.MeshBasicMaterial({ color: 0x1c1c1c, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide });
+const mDotM = new THREE.MeshBasicMaterial({ color: 0xfafaf8 }), mDotCurM = new THREE.MeshBasicMaterial({ color: 0x1c1c1c });
+const mLen = m => { let L = 0; const n = m.pts.length; for (let i = 0; i < n - 1 + (m.closed ? 1 : 0); i++) { const a = m.pts[i], b = m.pts[(i + 1) % n]; L += Math.hypot(b[0] - a[0], b[1] - a[1]); } return L; };
+const mTxt = m => m.closed ? `${fmtA(polyArea(m.pts))} m² · perímetro ${mLen(m).toFixed(2)} m` : `${mLen(m).toFixed(2)} m`;
+function saveMeas() { try { localStorage.setItem('impahla-r4-meas', JSON.stringify({ list: meas.list, seq: mSeq })); } catch (e) { } }
+function mTag(txt, x, y, cls) { const el = document.createElement('div'); el.className = 'mtag ' + (cls || ''); el.textContent = txt; labelsEl.appendChild(el); measTags.push({ el, pos: P(x, y, 0.1) }); }
+function renderMeas() {
+  for (const c of [...measG.children]) { measG.remove(c); if (c.geometry && c.geometry !== dotG && c.geometry !== ringG) c.geometry.dispose(); }
+  measTags.forEach(t => t.el.remove()); measTags = [];
+  const show = $('cMeas').checked || measOn;
+  measG.visible = show;
+  meas.list.forEach((m, k) => {
+    const n = m.pts.length, cur = meas.cur === m.id;
+    for (let i = 0; i < n - 1 + (m.closed && n > 2 ? 1 : 0); i++) {
+      const a = m.pts[i], b = m.pts[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy); if (len < 1e-3) continue;
+      const s = new THREE.Mesh(new THREE.BoxGeometry(len, 0.03, 0.12), mLineM); s.position.copy(P((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0.06)); s.rotation.y = Math.atan2(dy, dx); s.renderOrder = 4; measG.add(s);
+      if (show && len >= 1) mTag(len.toFixed(2) + ' m', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 'seg');
+    }
+    if (m.closed && n > 2) { const f = flat(m.pts, 0.045, mFillM, measG); f.renderOrder = 3; }
+    if (measOn || cur) m.pts.forEach((p, i) => { const d = new THREE.Mesh(i === 0 && cur && !m.closed ? ringG : dotG, cur ? mDotCurM : mDotM); d.position.copy(P(p[0], p[1], 0.08)); measG.add(d); const r = new THREE.Mesh(ringG, mLineM); r.position.copy(P(p[0], p[1], 0.075)); measG.add(r); });
+    if (!show || !n) return;
+    let cx = m.pts[n - 1][0], cy = m.pts[n - 1][1];
+    if (m.closed) { cx = m.pts.reduce((a, p) => a + p[0], 0) / n; cy = m.pts.reduce((a, p) => a + p[1], 0) / n; }
+    if (n > 1) mTag(`M${m.n} · ` + (m.closed ? fmtA(polyArea(m.pts)) + ' m²' : mLen(m).toFixed(2) + ' m'), cx, cy, 'big');
+  });
+  const c = meas.list.find(m => m.id === meas.cur);
+  $('mNow').textContent = c ? (c.pts.length < 2 ? 'Toca el siguiente punto' : (c.closed ? 'Área ' : 'Distancia ') + mTxt(c) + (c.closed || c.pts.length < 3 ? '' : ' · toca el primer punto para cerrar el área')) : 'Toca el terreno para empezar una medición';
+  $('mUndo').disabled = !c; $('mNew').disabled = !c;
+  $('mList').innerHTML = meas.list.filter(m => m.pts.length > 1).map(m => `<li><i>M${m.n}</i><span>${m.closed ? 'Área ' : 'Distancia '}${mTxt(m)}</span><button data-del="${m.id}" title="Borrar M${m.n}" aria-label="Borrar M${m.n}">×</button></li>`).join('');
+}
+const dotG = new THREE.CylinderGeometry(0.2, 0.2, 0.05, 20), ringG = new THREE.CylinderGeometry(0.3, 0.3, 0.04, 20);
+function updateMeasTags() {
+  const w = innerWidth, h = innerHeight;
+  for (const t of measTags) {
+    tmp.copy(t.pos).project(camera);
+    const vis = measG.visible && tmp.z < 1 && tmp.z > -1 && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05 && (!t.el.classList.contains('seg') || camera.position.distanceTo(t.pos) < 90);
+    t.el.style.display = vis ? '' : 'none';
+    if (vis) t.el.style.transform = `translate(${((tmp.x + 1) / 2 * w).toFixed(1)}px,${((1 - tmp.y) / 2 * h).toFixed(1)}px) translate(-50%,-50%)`;
+  }
+}
+function measSnap(x, y) { // imán a esquinas de linderos y de contenedores, si no, a 5 cm
+  let best = null, bd = 0.6;
+  const cand = [...LOT];
+  for (const it of state.items) if (isCont(it) || KIND[it.k].grp === 'perg') { const b = bbox(shape(it)); cand.push([b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]); }
+  for (const m of meas.list) for (const p of m.pts) cand.push(p);
+  for (const c of cand) { const d = Math.hypot(c[0] - x, c[1] - y); if (d < bd) { bd = d; best = c; } }
+  return best ? [best[0], best[1]] : [Math.round(x / 0.05) * 0.05, Math.round(y / 0.05) * 0.05];
+}
+function measHit(e) { // punto existente bajo el dedo
+  const r = cv.getBoundingClientRect(), tol = e.pointerType === 'touch' ? 22 : 14; let best = null, bd = tol;
+  meas.list.forEach(m => m.pts.forEach((p, i) => { tmp.copy(P(p[0], p[1], 0.08)).project(camera); const sx = (tmp.x + 1) / 2 * r.width + r.left, sy = (1 - tmp.y) / 2 * r.height + r.top, d = Math.hypot(sx - e.clientX, sy - e.clientY); if (d < bd) { bd = d; best = { m, i }; } }));
+  return best;
+}
+function measClick(e) {
+  const q = planPoint(e); if (!q) return;
+  let c = meas.list.find(m => m.id === meas.cur);
+  if (!c || c.closed) { c = { id: 'm' + Date.now().toString(36), n: mSeq++, pts: [], closed: false }; meas.list.push(c); meas.cur = c.id; }
+  c.pts.push(measSnap(q.x, q.y)); saveMeas(); renderMeas();
+}
+function setMeas(on) {
+  measOn = on; $('bMeas').classList.toggle('on', on); $('bMeas').setAttribute('aria-pressed', on);
+  $('meas').classList.toggle('show', on); document.body.classList.toggle('measuring', on);
+  if (on) { stopTour(); select(null); if (innerWidth <= 760) closePanel(); if (!$('cMeas').checked) { $('cMeas').checked = true; } }
+  else { const c = meas.list.find(m => m.id === meas.cur); if (c && c.pts.length < 2) meas.list = meas.list.filter(m => m !== c); meas.cur = null; saveMeas(); }
+  renderMeas();
+}
+$('bMeas').addEventListener('click', () => setMeas(!measOn));
+$('mOff').onclick = () => setMeas(false);
+$('mUndo').onclick = () => { const c = meas.list.find(m => m.id === meas.cur); if (!c) return; if (c.closed) c.closed = false; else c.pts.pop(); if (!c.pts.length) { meas.list = meas.list.filter(m => m !== c); meas.cur = null; } saveMeas(); renderMeas(); };
+$('mNew').onclick = () => { const c = meas.list.find(m => m.id === meas.cur); if (c && c.pts.length < 2) meas.list = meas.list.filter(m => m !== c); meas.cur = null; saveMeas(); renderMeas(); };
+$('mClear').onclick = () => { if (!meas.list.length) return; meas = { list: [], cur: null }; mSeq = 1; saveMeas(); renderMeas();  };
+$('mList').onclick = e => { const b = e.target.closest('[data-del]'); if (!b) return; meas.list = meas.list.filter(m => m.id !== b.dataset.del); if (meas.cur === b.dataset.del) meas.cur = null; saveMeas(); renderMeas(); };
+$('cMeas').addEventListener('change', renderMeas);
+renderMeas();
+
 
 /* ---------- capas ---------- */
 const bind = (id, fn) => { const el = $(id); el.addEventListener('change', () => { fn(el.checked); state.items.forEach(i => applyVis(i)); }); };
@@ -1241,7 +1353,7 @@ function nextStop() {
 }
 function stopTour() { if (!tour) return; tour = null; tween = null; tourBtn.classList.remove('on'); tourBtn.querySelector('span').textContent = 'Recorrido'; }
 tourBtn.addEventListener('click', () => { if (tour) stopTour(); else { startTour(); if (innerWidth <= 760) closePanel(); } });
-addEventListener('keydown', e => { if (tour && e.key !== 'Tab') stopTour(); });
+addEventListener('keydown', e => { if (tour && e.key !== 'Tab') stopTour(); if (measOn && (e.key === 'Escape' || e.key === 'Enter')) { if (meas.cur) $('mNew').click(); else if (e.key === 'Escape') setMeas(false); } });
 
 /* ---------- panel móvil ---------- */
 const panel = $('panel'), menu = $('menu');
@@ -1319,7 +1431,7 @@ function tick(now) {
   controls.enabled = !tween;
   if (!tween) controls.update(); else camera.lookAt(controls.target);
   renderer.render(scene, camera);
-  updateTags(); updateCompass();
+  updateTags(); updateMeasTags(); updateCompass();
   requestAnimationFrame(tick);
 }
 { const [p, t] = viewPos('lot'); camera.position.copy(p); controls.target.copy(t); }

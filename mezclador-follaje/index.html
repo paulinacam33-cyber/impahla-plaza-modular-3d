@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Modelo 3D · Mezclador vertical de follaje 27 m³ · IMPAHLA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#161616;--mid:#6f6f6b;--soft:#b9b9b4;--line:#dcdcd7;--bg:#ffffff;--paper:#f7f7f5}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:'Fira Sans',system-ui,sans-serif;color:var(--ink);font-weight:300}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer;white-space:nowrap;font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink);background:rgba(255,255,255,.88);border:1px solid #cfcfca;padding:3px 7px 3px 5px;border-radius:2px;display:flex;align-items:center;gap:5px;font-weight:400}
+.pl{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid #efefeb;font-size:13px;cursor:pointer}.pl:hover{background:#f6f7f8}.pl i{width:14px;height:14px;border-radius:3px;flex:none}.pl span{color:var(--mid);font-size:11px;margin-left:auto;text-align:right}
+.tag b{display:inline-grid;place-items:center;width:16px;height:16px;border:1px solid var(--ink);border-radius:50%;font-size:9px;font-weight:500}
+.tag::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:10px;background:#9a9a95}
+.tag.sel{background:var(--ink);color:#fff;border-color:var(--ink)}.tag.sel b{border-color:#fff}
+.hidden{display:none!important}
+#strip{position:fixed;left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:10px}
+#strip .t1{font-size:11px;letter-spacing:.18em;font-weight:500}
+#strip .t2{font-size:11px;color:var(--mid);margin-top:2px;letter-spacing:.03em}
+#strip .r{text-align:right;font-size:10px;color:var(--mid);letter-spacing:.06em;line-height:1.5}
+#step{position:fixed;left:50%;transform:translateX(-50%);top:calc(54px + env(safe-area-inset-top));width:min(560px,calc(100% - 20px));background:rgba(255,255,255,.95);border:1px solid var(--line);padding:10px 12px 10px;box-shadow:0 8px 30px rgba(0,0,0,.06)}
+#step .h{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:500}
+#step .h .n{display:inline-grid;place-items:center;width:20px;height:20px;border:1px solid var(--ink);border-radius:50%;font-size:10px}
+#step p{margin:6px 0 8px;font-size:13px;line-height:1.45;color:#333}
+#step .ctl{display:flex;align-items:center;gap:6px}
+#step .dots{display:flex;gap:4px;flex:1}
+#step .dots i{flex:1;height:2px;background:#e2e2dd}#step .dots i.on{background:var(--ink)}
+.btn{font:inherit;font-size:11px;letter-spacing:.1em;text-transform:uppercase;background:#fff;border:1px solid #cfcfca;color:var(--ink);padding:7px 10px;border-radius:2px;cursor:pointer;font-weight:400}
+.btn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+#bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:6px;background:rgba(255,255,255,.92);border:1px solid var(--line);padding:6px;max-width:calc(100% - 16px);overflow-x:auto}
+#bar .btn{white-space:nowrap}
+.sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(62px + env(safe-area-inset-bottom));width:min(440px,calc(100% - 16px));max-height:58vh;overflow:auto;background:#fff;border:1px solid var(--line);padding:12px 14px;box-shadow:0 10px 40px rgba(0,0,0,.08)}
+.sheet h3{margin:0 0 8px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:500}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.grid .btn{text-align:left}
+.lay{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid #efefeb;font-size:13px}
+.sw{width:34px;height:18px;border-radius:9px;background:#ddd;position:relative;flex:none;cursor:pointer}
+.sw::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}
+.sw.on{background:var(--ink)}.sw.on::after{left:18px}
+#ficha .k{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mid)}
+#ficha h2{margin:2px 0 6px;font-size:17px;font-weight:400}
+#ficha p{margin:0 0 8px;font-size:13px;line-height:1.45;color:#333}
+#ficha table{width:100%;border-collapse:collapse;font-size:12px}
+#ficha td{padding:5px 0;border-top:1px solid #efefeb;vertical-align:top}
+#ficha td:first-child{color:var(--mid);width:38%;padding-right:8px}
+#ficha .sup{font-size:11px;color:var(--mid);margin-top:8px;line-height:1.4}
+.x{position:absolute;right:8px;top:6px;border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:var(--mid)}
+#info p,#info li{font-size:12.5px;line-height:1.5;color:#333}
+#info ul{padding-left:16px;margin:4px 0 8px}
+#info .small{font-size:10.5px;color:var(--mid)}
+#hint{position:fixed;left:50%;bottom:calc(66px + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:11px;color:var(--mid);letter-spacing:.05em;background:rgba(255,255,255,.85);padding:4px 10px;pointer-events:none;transition:opacity .6s}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#fff;font-size:11px;letter-spacing:.2em;color:var(--mid);z-index:9}
+@media (max-width:600px){#strip .r{display:none}.tag{font-size:9.5px;padding:2px 5px 2px 3px}#step p{font-size:12.5px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="labels"></div>
+<div id="strip">
+  <div><div class="t1">IMPAHLA</div><div class="t2">Mezclador vertical de follaje 27 m³ · Modelo 3D</div></div>
+  <div class="r">ESC. REAL (m) · REV. R0 · 12/12/2026<br>NO VÁLIDO PARA CONSTRUCCIÓN</div>
+</div>
+<div id="step" class="hidden">
+  <div class="h"><span class="n" id="stN">1</span><span id="stT"></span></div>
+  <p id="stD"></p>
+  <div class="ctl">
+    <button class="btn" id="stPrev">◀</button>
+    <button class="btn" id="stPlay">Pausa</button>
+    <button class="btn" id="stNext">▶</button>
+    <div class="dots" id="stDots"></div>
+    <button class="btn" id="stClose">✕</button>
+  </div>
+</div>
+<div id="hint">Arrastra para girar · pellizca para acercar · toca una parte para ver su ficha</div>
+<div id="bar">
+  <button class="btn" data-s="sViews">Vistas</button>
+  <button class="btn" id="bCycle">▶ Ciclo paso a paso</button>
+  <button class="btn" id="bRun">Animar todo</button>
+  <button class="btn" id="bTour">Recorrido</button>
+  <button class="btn" data-s="sParts">Partes</button>
+  <button class="btn" id="bExp">Separar partes</button>
+  <button class="btn" data-s="sLayers">Capas</button>
+  <button class="btn" data-s="info">Info</button>
+</div>
+<div class="sheet hidden" id="sViews"><button class="x">×</button><h3>Vistas</h3><div class="grid" id="viewBtns"></div></div>
+<div class="sheet hidden" id="sParts"><button class="x">×</button><h3>Partes del equipo</h3><div id="partList"></div></div>
+<div class="sheet hidden" id="sLayers"><button class="x">×</button><h3>Capas</h3><div id="layerList"></div></div>
+<div class="sheet hidden" id="ficha"><button class="x">×</button><div id="fichaBody"></div></div>
+<div class="sheet hidden" id="info"><button class="x">×</button><h3>Datos del modelo</h3><div id="infoBody"></div></div>
+<div id="load">CARGANDO MODELO</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
+<script>
+/* ---------------- renderer / escena ---------------- */
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf3f6f8);
+scene.fog = new THREE.Fog(0xf3f6f8, 45, 120);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 500);
+const controls = new THREE.OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.495; controls.minDistance = 1.5; controls.maxDistance = 60;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xe9e9e4, 0.75));
+const sun = new THREE.DirectionalLight(0xffffff, 0.75);
+sun.position.set(-12, 22, -7);   // luz arriba-izquierda (~45°)
+sun.target.position.set(1, 0, 0);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 60 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+scene.add(sun, sun.target);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0xf0f2ee, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+/* ---------------- materiales Estilo 2 ---------------- */
+const M = {
+  white: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }),
+  black: new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.85 }),
+  inner: new THREE.MeshStandardMaterial({ color: 0xebebe7, roughness: 1, side: THREE.BackSide }),
+  grey: new THREE.MeshStandardMaterial({ color: 0xd8d8d3, roughness: 1 }),
+  belt: new THREE.MeshStandardMaterial({ color: 0x5a5a57, roughness: 1 }),
+  bag: new THREE.MeshStandardMaterial({ color: 0xe9dcbc, roughness: 1, transparent: true, opacity: 0.6, depthWrite: false }),
+  fill: new THREE.MeshStandardMaterial({ color: 0x86b455, roughness: 1, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide }),
+  white2: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, side: THREE.DoubleSide })
+};
+const EDGE = new THREE.LineBasicMaterial({ color: 0x2c333a, transparent: true, opacity: 0.28 });
+const EDGE_D = new THREE.LineBasicMaterial({ color: 0x5a5a57 });
+const BW = [M.black, M.black, M.white, M.grey, M.black, M.black]; // caras laterales negras, tapa blanca
+
+function edges(mesh, mat = EDGE, ang = 25) {
+  const l = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, ang), mat);
+  l.raycast = () => {}; mesh.add(l); return mesh;
+}
+function mesh(geo, mat, x = 0, y = 0, z = 0, opt = {}) {
+  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z);
+  m.castShadow = opt.cast !== false; m.receiveShadow = true;
+  if (opt.edge !== false) edges(m, opt.edgeMat || EDGE);
+  return m;
+}
+const box = (w, h, d, mat = M.white, x = 0, y = 0, z = 0, o) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, o);
+// caja apoyada (y = base)
+const boxB = (w, h, d, mat, x, y, z, o) => box(w, h, d, mat, x, y + h / 2, z, o);
+function cyl(r, h, mat = M.white, seg = 20, r2) { return new THREE.Mesh(new THREE.CylinderGeometry(r2 ?? r, r, h, seg), mat); }
+function cylM(r, h, mat, x, y, z, seg = 20, o = {}) { return mesh(new THREE.CylinderGeometry(o.r2 ?? r, r, h, seg), mat, x, y, z, o); }
+// tubo entre dos puntos
+function pipe(a, b, r = 0.03, mat = M.white) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+  const len = A.distanceTo(B);
+  const m = mesh(new THREE.CylinderGeometry(r, r, len, 10), mat, 0, 0, 0, { edge: false });
+  m.position.copy(A).add(B).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
+  return m;
+}
+// perfil I (IPR 6"x4") extruido; eje = 'x' | 'y' | 'z'
+const IPR = (() => {
+  const s = new THREE.Shape(), b = 0.102, h = 0.152, tf = 0.008, tw = 0.006;
+  s.moveTo(-b / 2, -h / 2); s.lineTo(b / 2, -h / 2); s.lineTo(b / 2, -h / 2 + tf); s.lineTo(tw / 2, -h / 2 + tf);
+  s.lineTo(tw / 2, h / 2 - tf); s.lineTo(b / 2, h / 2 - tf); s.lineTo(b / 2, h / 2); s.lineTo(-b / 2, h / 2);
+  s.lineTo(-b / 2, h / 2 - tf); s.lineTo(-tw / 2, h / 2 - tf); s.lineTo(-tw / 2, -h / 2 + tf); s.lineTo(-b / 2, -h / 2 + tf); s.closePath();
+  return s;
+})();
+function ibeam(len, axis, x, y, z, rot = 0) {
+  const g = new THREE.ExtrudeGeometry(IPR, { depth: len, bevelEnabled: false });
+  g.translate(0, 0, -len / 2);
+  const m = mesh(g, M.white, x, y, z, { edgeMat: EDGE });
+  if (axis === 'y') { m.rotation.x = -Math.PI / 2; m.rotation.z = rot; }
+  if (axis === 'x') { m.rotation.y = Math.PI / 2; }
+  return m;
+}
+// cara (polígono plano) con material frontal negro + interior gris
+function face(pts, outward, matOut = M.black, matIn = M.inner) {
+  const g = new THREE.BufferGeometry();
+  const v = [];
+  for (let i = 1; i < pts.length - 1; i++) v.push(...pts[0], ...pts[i], ...pts[i + 1]);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals();
+  const n = new THREE.Vector3().fromBufferAttribute(g.attributes.normal, 0);
+  if (n.dot(new THREE.Vector3(...outward)) < 0) {
+    const p = g.attributes.position.array;
+    for (let i = 0; i < p.length; i += 9) for (let k = 0; k < 3; k++) { const t = p[i + 3 + k]; p[i + 3 + k] = p[i + 6 + k]; p[i + 6 + k] = t; }
+    g.attributes.position.needsUpdate = true; g.computeVertexNormals();
+  }
+  const grp = new THREE.Group();
+  const o = new THREE.Mesh(g, matOut); o.castShadow = true; o.receiveShadow = true; edges(o);
+  grp.add(o);
+  if (matIn) { const i = new THREE.Mesh(g, matIn); i.receiveShadow = true; grp.add(i); }
+  return grp;
+}
+
+/* ---------------- textos (sprites) ---------------- */
+function textSprite(txt, h = 0.35, opt = {}) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'), fs = 64;
+  x.font = `${opt.w || 300} ${fs}px "Fira Sans", sans-serif`;
+  const tw = Math.ceil(x.measureText(txt).width) + 24;
+  c.width = tw; c.height = fs + 24;
+  x.font = `${opt.w || 300} ${fs}px "Fira Sans", sans-serif`;
+  x.fillStyle = opt.color || '#3a3a38'; x.textBaseline = 'middle'; x.fillText(txt, 12, c.height / 2);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; t.encoding = THREE.sRGBEncoding;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+  s.scale.set(h * c.width / c.height, h, 1); s.raycast = () => {};
+  return s;
+}
+function flatText(txt, h, x, z, rotY = 0) { // texto plano sobre el piso
+  const c = document.createElement('canvas'), g = c.getContext('2d'), fs = 64;
+  g.font = `300 ${fs}px "Fira Sans", sans-serif`; const tw = Math.ceil(g.measureText(txt).width) + 20;
+  c.width = tw; c.height = fs + 20; g.font = `300 ${fs}px "Fira Sans", sans-serif`;
+  g.fillStyle = '#55554f'; g.textBaseline = 'middle'; g.fillText(txt, 10, c.height / 2);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(h * c.width / c.height, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.rotation.z = rotY; m.position.set(x, 0.012, z); m.raycast = () => {};
+  return m;
+}
+function bubble(txt, r = 0.42) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.strokeStyle = '#3a3a38'; g.lineWidth = 4; g.beginPath(); g.arc(64, 64, 58, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.stroke();
+  g.fillStyle = '#3a3a38'; g.font = '300 64px "Fira Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 64, 68);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+  const m = new THREE.Mesh(new THREE.CircleGeometry(r, 40), new THREE.MeshBasicMaterial({ map: t, transparent: true }));
+  m.rotation.x = -Math.PI / 2; m.raycast = () => {}; return m;
+}
+function dashLine(pts, color = 0x8a8a86, dash = 0.25, gap = 0.18) {
+  const g = new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(...p)));
+  const l = new THREE.Line(g, new THREE.LineDashedMaterial({ color, dashSize: dash, gapSize: gap }));
+  l.computeLineDistances(); l.raycast = () => {}; return l;
+}
+function line(pts, color = 0x55554f) {
+  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(...p))), new THREE.LineBasicMaterial({ color }));
+  l.raycast = () => {}; return l;
+}
+
+/* =====================================================================
+   MEZCLADOR VERTICAL DE FOLLAJE 27 m³ · R0
+   Unidades: metros. Origen (0,0,0) = eje del silo en NPT +0.00.
+   El silo va elevado sobre una base de acero con hueco central; la
+   descarga baja por el hueco al costal sobre la báscula de 300 kg.
+   −X = banda de llenado (propuesta), −Z = escalera marina, +Z = frente
+   (panel de control y retiro de costales). Grupo raíz "MezcladorVertical".
+   ===================================================================== */
+const B = 2.00;              // altura de la base elevada (propuesta)
+const D = {
+  R: 1.40,                   // Ø 2.80 m (cotización)
+  yK0: B + 0.55, rK0: 0.20,  // boca inferior del cono (supuesto)
+  yC0: B + 2.00, yC1: B + 6.50, // cono ≈ 2.00 m y cuerpo cilíndrico 4.50 m (dibujo / cotización)
+  hopTop: B + 7.50, hopW: 1.00, hopB: 0.50, hopX: -0.75, // tolva 1.00 m (cotización), desplazada hacia la banda
+  legA: 1.45,                // columnas del silo (perfil del dibujo)
+  baseA: 1.60, baseW: 3.40, hole: 0.80,  // base elevada (propuesta)
+  scaleW: 2.80,              // báscula 2.80 × 2.80 m, 300 kg (cotización)
+  augerR: 0.24, augerPitch: 0.45,
+  bagSet: 100,               // meta por costal (supuesto)
+  rail: 1.10,
+  beltA: 35, beltW: 0.60, beltTailY: 1.20 // banda propuesta
+};
+D.beltHeadY = D.hopTop + 0.85;
+D.beltL = (D.beltHeadY - D.beltTailY) / Math.sin(D.beltA * Math.PI / 180);
+const RAD = Math.PI / 180;
+const V_CYL = Math.PI * D.R * D.R * (D.yC1 - D.yC0);
+const V_CONE = Math.PI * (D.yC0 - D.yK0) / 3 * (D.rK0 ** 2 + D.rK0 * D.R + D.R ** 2);
+
+/* =====================================================================
+   MODELO
+   ===================================================================== */
+const ROOT = new THREE.Group(); ROOT.name = 'MezcladorVertical'; scene.add(ROOT);
+const PARTS = {};
+function part(id, name) { const g = new THREE.Group(); g.name = name || id; g.userData.part = id; ROOT.add(g); PARTS[id] = { group: g }; return g; }
+const LAYERS = {};
+function toLayer(k, o) { (LAYERS[k] = LAYERS[k] || []).push(o); return o; }
+const CUT = [];
+function shell(r0, r1, y0, y1, front, seg = 40) {
+  const g = new THREE.CylinderGeometry(r1, r0, y1 - y0, seg, 1, true, front ? -Math.PI / 2 : Math.PI / 2, Math.PI);
+  const grp = new THREE.Group();
+  const o = new THREE.Mesh(g, M.black); o.position.y = (y0 + y1) / 2; o.castShadow = true; o.receiveShadow = true; edges(o, EDGE, 40);
+  const i = new THREE.Mesh(g, M.inner); i.position.y = (y0 + y1) / 2; i.receiveShadow = true;
+  grp.add(o, i); return grp;
+}
+function ring(r, y, t, h, mat, front) {
+  const g = new THREE.CylinderGeometry(r + t, r + t, h, 48, 1, true, front ? -Math.PI / 2 : Math.PI / 2, Math.PI);
+  const m = new THREE.Mesh(g, mat); m.position.y = y; m.castShadow = true; return m;
+}
+
+/* ---------- 1. Base elevada con hueco de descarga (propuesta) ---------- */
+{
+  const g = part('base', 'Base_elevada');
+  const a = D.baseA, W = D.baseW, h = D.hole / 2, yT = B, yb = B - 0.16;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    g.add(boxB(0.5, 0.15, 0.5, M.grey, sx * a, 0, sz * a));                    // dado de concreto
+    g.add(boxB(0.32, 0.02, 0.32, M.white, sx * a, 0.15, sz * a));
+    g.add(ibeam(yb - 0.17, 'y', sx * a, 0.17 + (yb - 0.17) / 2, sz * a, 0));
+  }
+  for (const s of [-1, 1]) { g.add(ibeam(W, 'x', 0, yb + 0.076, s * a)); g.add(ibeam(W, 'z', s * a, yb + 0.076, 0)); }
+  for (const s of [-1, 1]) { g.add(ibeam(W, 'x', 0, yb + 0.076, s * (h + 0.05))); g.add(ibeam(2 * a, 'z', s * (h + 0.05), yb + 0.076, 0)); }
+  // placa antiderrapante con hueco central
+  const t = 0.012, yP = yT - t / 2, side = (W / 2 - h);
+  g.add(box(W, t, side, M.white, 0, yP, (h + W / 2) / 2), box(W, t, side, M.white, 0, yP, -(h + W / 2) / 2));
+  g.add(box(side, t, D.hole, M.white, (h + W / 2) / 2, yP, 0), box(side, t, D.hole, M.white, -(h + W / 2) / 2, yP, 0));
+  // brocal del hueco
+  for (const s of [-1, 1]) { g.add(box(D.hole + 0.1, 0.1, 0.05, M.black, 0, yT + 0.04, s * (h + 0.025))); g.add(box(0.05, 0.1, D.hole, M.black, s * (h + 0.025), yT + 0.04, 0)); }
+  // contraventeo en X atrás y a los lados (frente libre para sacar costales)
+  const yA = 0.35, yB2 = yb - 0.1, dl = Math.hypot(2 * a, yB2 - yA), ang = Math.atan2(yB2 - yA, 2 * a);
+  for (const d of [1, -1]) {
+    const br = box(dl, 0.05, 0.05, M.white, 0, (yA + yB2) / 2, -a); br.rotation.z = d * ang; g.add(br);
+    for (const s of [-1, 1]) { const bz = box(0.05, 0.05, dl, M.white, s * a, (yA + yB2) / 2, 0); bz.rotation.x = d * ang; g.add(bz); }
+  }
+}
+
+/* ---------- 2. Estructura de soporte del silo (IPR) ---------- */
+{
+  const g = part('estructura', 'Estructura_IPR');
+  const a = D.legA, y0 = B, yTop = D.yC1 - 0.08, hL = yTop - y0;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    g.add(ibeam(hL, 'y', sx * a, y0 + hL / 2, sz * a, Math.PI / 4));
+    g.add(boxB(0.34, 0.02, 0.34, M.white, sx * a, y0, sz * a));
+  }
+  for (const yy of [D.yC0 - 0.08, yTop]) for (const s of [-1, 1]) { g.add(ibeam(2 * a + 0.1, 'x', 0, yy, s * a)); g.add(ibeam(2 * a + 0.1, 'z', s * a, yy, 0)); }
+  for (let k = 0; k < 4; k++) {
+    const ang = Math.PI / 4 + k * Math.PI / 2, rr = (D.R + Math.SQRT2 * a) / 2, len = Math.SQRT2 * a - D.R;
+    for (const yy of [D.yC0 + 0.05, B + 4.9]) { const b = box(len, 0.16, 0.08, M.black, Math.cos(ang) * rr, yy, Math.sin(ang) * rr); b.rotation.y = -ang; g.add(b); }
+  }
+  for (const s of [-1, 1]) {
+    const yA = y0 + 0.2, yB2 = D.yC0 - 0.2, dl = Math.hypot(2 * a, yB2 - yA), ang = Math.atan2(yB2 - yA, 2 * a);
+    for (const d of [1, -1]) { const br = box(dl, 0.06, 0.06, M.white, 0, (yA + yB2) / 2, s * a); br.rotation.z = d * ang; g.add(br); }
+  }
+}
+
+/* ---------- 3. Silo: cuerpo cilíndrico + cono ---------- */
+{
+  const g = part('silo', 'Silo_27m3');
+  const back = shell(D.R, D.R, D.yC0, D.yC1, false), front = shell(D.R, D.R, D.yC0, D.yC1, true);
+  const kb = shell(D.rK0, D.R, D.yK0, D.yC0, false), kf = shell(D.rK0, D.R, D.yK0, D.yC0, true);
+  g.add(back, front, kb, kf); CUT.push(front, kf);
+  for (const yy of [D.yC0, D.yC0 + 1.5, D.yC0 + 3.0, D.yC1 - 0.03]) {
+    g.add(ring(D.R, yy, 0.03, 0.07, M.black, false)); const f = ring(D.R, yy, 0.03, 0.07, M.black, true); g.add(f); CUT.push(f);
+  }
+  g.add(cylM(D.R + 0.03, 0.05, M.white, 0, D.yC1 + 0.025, 0, 48));
+  g.add(cylM(D.rK0 + 0.06, 0.04, M.black, 0, D.yK0, 0, 24));
+  const glass = new THREE.MeshStandardMaterial({ color: 0x9fd3ea, roughness: 0.2, metalness: 0.1 });
+  const m1 = box(0.14, 0.9, 0.04, glass, 0, D.yC1 - 0.95, D.R + 0.01), fr1 = box(0.22, 0.98, 0.03, M.black, 0, D.yC1 - 0.95, D.R);
+  const m2 = box(0.3, 0.22, 0.04, glass, 0, D.yC0 + 0.6, D.R + 0.01), fr2 = box(0.38, 0.3, 0.03, M.black, 0, D.yC0 + 0.6, D.R);
+  g.add(fr1, m1, fr2, m2); CUT.push(m1, fr1, m2, fr2);
+}
+
+/* ---------- 4. Material (nivel animado) ---------- */
+const FILL = new THREE.Group(); FILL.name = 'Material'; ROOT.add(FILL); toLayer('material', FILL);
+const fillCyl = new THREE.Mesh(new THREE.CylinderGeometry(D.R - 0.04, D.R - 0.04, 1, 40), M.fill); fillCyl.renderOrder = 2; FILL.add(fillCyl);
+const fillTopL = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.CylinderGeometry(D.R - 0.04, D.R - 0.04, 1, 40), 30), new THREE.LineBasicMaterial({ color: 0x5f8a33 })); FILL.add(fillTopL);
+const fillCone = new THREE.Mesh(new THREE.CylinderGeometry(D.R - 0.05, D.rK0 - 0.02, D.yC0 - D.yK0 - 0.02, 40), M.fill); fillCone.position.y = (D.yC0 + D.yK0) / 2; fillCone.renderOrder = 2; FILL.add(fillCone);
+let level = 0.55;
+function setLevel(f) {
+  level = Math.max(0.06, Math.min(0.92, f));
+  const h = level * (D.yC1 - D.yC0);
+  fillCyl.scale.y = fillTopL.scale.y = h; fillCyl.position.y = fillTopL.position.y = D.yC0 + h / 2;
+}
+setLevel(level);
+const levelTop = () => D.yC0 + level * (D.yC1 - D.yC0);
+
+/* ---------- 5. Sinfín vertical (interior) ---------- */
+let AUGER;
+function helixGeo(r0, R, pitch, len) {
+  const seg = 28, turns = len / pitch, n = Math.ceil(turns * seg);
+  const pos = [], idx = [], outer = [];
+  for (let i = 0; i <= n; i++) {
+    const a = i / seg * Math.PI * 2, y = i / seg * pitch;
+    pos.push(Math.cos(a) * r0, y, Math.sin(a) * r0, Math.cos(a) * R, y, Math.sin(a) * R);
+    outer.push(new THREE.Vector3(Math.cos(a) * R, y, Math.sin(a) * R));
+    if (i < n) { const k = i * 2; idx.push(k, k + 1, k + 3, k, k + 3, k + 2); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return { g, outer };
+}
+{
+  const g = part('sinfin', 'Sinfin_vertical');
+  const y0 = D.yK0 + 0.2, len = D.yC1 - 0.45 - y0;
+  AUGER = new THREE.Group(); AUGER.position.set(0, y0, 0);
+  AUGER.add(cylM(0.05, D.yC1 + 0.1 - y0, M.white, 0, (D.yC1 + 0.1 - y0) / 2, 0, 16));
+  const { g: hg, outer } = helixGeo(0.05, D.augerR, D.augerPitch, len);
+  const hm = new THREE.Mesh(hg, M.white2); hm.castShadow = true; AUGER.add(hm);
+  AUGER.add(line(outer.map(v => [v.x, v.y, v.z]), 0x2f5f3f));
+  g.add(AUGER);
+  // chumacera inferior en cruz dentro del cono
+  const yb = D.yK0 + 0.15;
+  g.add(cylM(0.08, 0.12, M.black, 0, yb, 0, 16));
+  for (const r of [0, Math.PI / 2]) { const b = box(2 * (D.rK0 + 0.1), 0.05, 0.05, M.black, 0, yb, 0); b.rotation.y = r; g.add(b); }
+  toLayer('interior', g);
+}
+
+/* ---------- 6. Motorreductor 1 HP + variador (sobre la tapa) ---------- */
+let SPIN;
+{
+  const g = part('motor', 'Motorreductor_1HP');
+  const yb = D.yC1 + 0.05;
+  g.add(boxB(0.62, 0.05, 0.62, M.white, 0, yb, 0));
+  g.add(cylM(0.15, 0.22, M.white, 0, yb + 0.16, 0, 24));          // chumacera superior
+  g.add(boxB(0.46, 0.4, 0.44, BW, 0, yb + 0.27, 0));               // reductor
+  const mot = cylM(0.13, 0.42, M.white, 0, 0, 0, 24); mot.rotation.z = Math.PI / 2; mot.position.set(0.45, yb + 0.47, 0); g.add(mot);
+  const cowl = cylM(0.14, 0.08, M.black, 0, 0, 0, 24); cowl.rotation.z = Math.PI / 2; cowl.position.set(0.69, yb + 0.47, 0); g.add(cowl);
+  g.add(boxB(0.16, 0.12, 0.16, BW, 0.45, yb + 0.6, 0));
+  SPIN = new THREE.Group(); SPIN.position.set(0, yb + 0.7, 0);
+  SPIN.add(cylM(0.14, 0.04, M.white, 0, 0, 0, 24)); SPIN.add(box(0.28, 0.05, 0.05, M.black, 0, 0.02, 0)); g.add(SPIN);
+}
+
+/* ---------- 7. Tolva de llenado superior 1.00 m ---------- */
+{
+  const g = part('tolva', 'Tolva_llenado');
+  const cx = D.hopX, yt = D.hopTop, yb = D.yC1 + 0.05, w = D.hopW / 2, b = D.hopB / 2;
+  const T = [[cx - w, yt, -w], [cx + w, yt, -w], [cx + w, yt, w], [cx - w, yt, w]], Bt = [[cx - b, yb, -b], [cx + b, yb, -b], [cx + b, yb, b], [cx - b, yb, b]];
+  g.add(face([T[0], T[1], Bt[1], Bt[0]], [0, 0.3, -1]), face([T[3], T[2], Bt[2], Bt[3]], [0, 0.3, 1]), face([T[0], T[3], Bt[3], Bt[0]], [-1, 0.3, 0]), face([T[1], T[2], Bt[2], Bt[1]], [1, 0.3, 0]));
+  g.add(box(D.hopW + 0.08, 0.05, 0.06, M.white, cx, yt, -w), box(D.hopW + 0.08, 0.05, 0.06, M.white, cx, yt, w), box(0.06, 0.05, D.hopW, M.white, cx - w, yt, 0), box(0.06, 0.05, D.hopW, M.white, cx + w, yt, 0));
+  // tapa abatible (abierta hacia +X, deja pasar la banda)
+  const lid = new THREE.Group(); lid.position.set(cx + w, yt + 0.03, 0); lid.rotation.z = -1.3;
+  lid.add(box(D.hopW + 0.04, 0.03, D.hopW + 0.04, M.white, -(w + 0.02), 0, 0)); g.add(lid);
+  g.add(boxB(D.hopB + 0.12, 0.08, D.hopB + 0.12, M.black, cx, yb - 0.03, 0));
+}
+
+/* ---------- 8. Compuerta de descarga + bajante por el hueco ---------- */
+let GATE;
+{
+  const g = part('compuerta', 'Compuerta_descarga');
+  const y = D.yK0 - 0.02;
+  g.add(boxB(0.56, 0.18, 0.56, BW, 0, y - 0.18, 0));                       // cuerpo de compuerta tipo cuchilla
+  const plate = box(0.46, 0.02, 0.46, M.white, 0, y - 0.09, 0); g.add(plate);
+  const act = cylM(0.06, 0.55, M.white, 0, 0, 0, 14); act.rotation.z = Math.PI / 2; act.position.set(0.62, y - 0.09, 0); g.add(act);
+  const rod = cylM(0.018, 0.4, M.white, 0, 0, 0, 8); rod.rotation.z = Math.PI / 2; rod.position.set(0.3, y - 0.09, 0); g.add(rod);
+  const yS = y - 0.18, yE = 1.22;
+  g.add(cylM(0.16, yS - yE, M.black, 0, (yS + yE) / 2, 0, 24, { r2: 0.18 }));   // bajante
+  g.add(cylM(0.12, 0.1, M.black, 0, yE - 0.05, 0, 20, { r2: 0.16 }));           // boquilla
+  GATE = { plate, rod, open: 0, yS, yE };
+}
+
+/* ---------- 9. Báscula de piso 300 kg + costal (bajo la base) ---------- */
+const STN = [];
+{
+  const g = part('bascula', 'Bascula_300kg');
+  const w = D.scaleW;
+  g.add(boxB(w, 0.12, w, BW, 0, 0, 0));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cylM(0.08, 0.02, M.white, sx * (w / 2 - 0.25), 0.125, sz * (w / 2 - 0.25), 16));
+  const px = w / 2 + 0.15, pz = 0.9;
+  g.add(boxB(0.06, 1.15, 0.06, M.white, px, 0, pz));
+  g.add(boxB(0.36, 0.24, 0.1, BW, px, 1.15, pz));
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.15), new THREE.MeshBasicMaterial({ map: tex }));
+  scr.position.set(px, 1.27, pz + 0.052); g.add(scr);
+  const bag = new THREE.Group(); bag.position.set(0, 0.12, 0);
+  bag.add(boxB(0.6, 0.88, 0.45, M.bag, 0, 0, 0)); bag.add(box(0.62, 0.04, 0.47, M.bag, 0, 0.86, 0));
+  bag.userData.keep = true; g.add(bag);
+  const cont = box(0.56, 1, 0.41, M.grey, 0, 0, 0, { edge: false }); cont.visible = false; bag.add(cont);
+  STN.push({ bag, cont, tex, c, kg: 0, phase: 'wait', t: 0, shown: -1 });
+}
+function drawScale(s) {
+  const v = Math.round(s.kg * 10) / 10; if (v === s.shown) return; s.shown = v;
+  const g = s.c.getContext('2d'); g.fillStyle = '#151515'; g.fillRect(0, 0, 256, 128);
+  g.fillStyle = '#f2f2ee'; g.font = '500 58px "Fira Sans", monospace'; g.textAlign = 'right'; g.textBaseline = 'middle';
+  g.fillText(v.toFixed(1), 200, 66); g.font = '300 26px "Fira Sans", sans-serif'; g.fillText('kg', 244, 76);
+  g.textAlign = 'left'; g.font = '300 20px "Fira Sans", sans-serif'; g.fillStyle = '#9b9b96'; g.fillText('META ' + D.bagSet, 12, 22);
+  s.tex.needsUpdate = true;
+}
+STN.forEach(drawScale);
+
+/* ---------- 10. Panel de control eléctrico ---------- */
+const PANEL = {};
+{
+  const g = part('tablero', 'Panel_control');
+  const x = 2.45, z = 1.0, y = 1.1;
+  g.add(boxB(0.6, 0.85, 0.24, BW, x, y, z));
+  g.add(box(0.56, 0.81, 0.01, M.white, x, y + 0.425, z + 0.125, { edge: false }));
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.15), new THREE.MeshBasicMaterial({ map: tex }));
+  scr.position.set(x - 0.05, y + 0.66, z + 0.132); g.add(scr);
+  const lamps = [];
+  [[0xd23c2c, -0.15], [0x2e8b57, 0]].forEach(([col, dx]) => {
+    const m = new THREE.MeshStandardMaterial({ color: col, emissive: 0x000000 });
+    const b = cylM(0.035, 0.03, m, 0, 0, 0, 16, { edge: false }); b.rotation.x = Math.PI / 2; b.position.set(x + dx - 0.05, y + 0.36, z + 0.14); b.userData.keep = true; g.add(b); lamps.push(m);
+  });
+  const sel = cylM(0.04, 0.04, M.black, 0, 0, 0, 16); sel.rotation.x = Math.PI / 2; sel.position.set(x + 0.18, y + 0.36, z + 0.14); g.add(sel);
+  for (const dx of [-0.22, 0.22]) g.add(boxB(0.06, y, 0.06, M.white, x + dx, 0, z - 0.1));
+  g.add(boxB(0.36, 0.5, 0.2, BW, x, 0.35, z - 0.25));                         // variador / arrancador
+  const cy = y + 0.75, k = D.legA + 0.12;                                        // conduit al motor por la columna
+  g.add(pipe([x - 0.3, cy, z - 0.05], [k, cy, k], 0.025), pipe([k, cy, k], [k, D.yC1 + 0.3, k], 0.025), pipe([k, D.yC1 + 0.3, k], [0.5, D.yC1 + 0.3, 0.1], 0.025));
+  Object.assign(PANEL, { c, tex, lamps, shown: -1 });
+}
+function drawPanel() {
+  const v = Math.round(level * 100); if (v === PANEL.shown) return; PANEL.shown = v;
+  const g = PANEL.c.getContext('2d'); g.fillStyle = '#151515'; g.fillRect(0, 0, 256, 128);
+  g.fillStyle = '#7fe0a0'; g.font = '500 58px "Fira Sans", monospace'; g.textAlign = 'right'; g.textBaseline = 'middle';
+  g.fillText(String(v), 200, 70); g.font = '300 26px "Fira Sans", sans-serif'; g.fillText('%', 240, 78);
+  g.textAlign = 'left'; g.font = '300 20px "Fira Sans", sans-serif'; g.fillStyle = '#9b9b96'; g.fillText('NIVEL EN SILO', 12, 22);
+  PANEL.tex.needsUpdate = true;
+}
+
+/* ---------- 11. Banda de llenado (propuesta) ---------- */
+const CLEATS = [];
+let beltHead, beltTail, beltDir;
+{
+  const g = part('banda', 'Banda_llenado');
+  const a = D.beltA * RAD, L = D.beltL;
+  const headX = D.hopX - 0.15;
+  beltDir = new THREE.Vector3(Math.cos(a), Math.sin(a), 0);
+  beltHead = new THREE.Vector3(headX, D.beltHeadY, 0);
+  beltTail = beltHead.clone().addScaledVector(beltDir, -L);
+  const bg = new THREE.Group(); bg.position.copy(beltTail); bg.rotation.z = a; g.add(bg);
+  const hw = D.beltW / 2;
+  for (const s of [-1, 1]) bg.add(box(L + 0.3, 0.32, 0.05, M.black, L / 2, 0, s * (hw + 0.08)));
+  for (const s of [-1, 1]) bg.add(box(L, 0.1, 0.02, M.white, L / 2, 0.18, s * (hw + 0.04)));
+  bg.add(box(L, 0.02, D.beltW, M.belt, L / 2, 0.1, 0, { edgeMat: EDGE_D }));
+  for (const xx of [0, L]) { const p = cylM(0.14, D.beltW + 0.1, M.white, 0, 0, 0, 20); p.rotation.x = Math.PI / 2; p.position.set(xx, 0, 0); bg.add(p); }
+  const dm = cylM(0.15, 0.4, M.white, 0, 0, 0, 20); dm.rotation.x = Math.PI / 2; dm.position.set(L, 0, hw + 0.4); bg.add(dm);
+  for (let k = 0; k < 44; k++) {
+    const c = new THREE.Group();
+    for (const s of [-1, 1]) { const b = box(0.04, 0.05, hw * 1.05, M.white, 0, 0.135, s * hw * 0.5, { edge: false, cast: false }); b.rotation.y = s * 0.55; c.add(b); }
+    c.userData.u = k / 44; bg.add(c); CLEATS.push(c);
+  }
+  // capuchón de descarga sobre la tolva
+  g.add(boxB(0.5, 0.45, 0.8, BW, headX + 0.2, D.beltHeadY - 0.3, 0));
+  // apoyos tipo A
+  for (const s of [L * 0.22, L * 0.5, L * 0.76]) {
+    const p = beltTail.clone().addScaledVector(beltDir, s), h = p.y - 0.18;
+    for (const sz of [-1, 1]) { const leg = box(0.07, Math.hypot(h, 0.45), 0.07, M.white, p.x, h / 2, sz * 0.45); leg.rotation.x = sz * Math.atan2(0.3, h); g.add(leg); }
+    for (let yy = 1.2; yy < h - 0.3; yy += 1.6) g.add(box(0.05, 0.05, 0.9 - 0.4 * yy / h, M.white, p.x, yy, 0));
+  }
+  const r = part('tolva_recepcion', 'Tolva_recepcion');
+  const ty = 2.0, by = beltTail.y + 0.12, cx = beltTail.x + 0.4;
+  const T = [[cx - 0.75, ty, -0.7], [cx + 0.75, ty, -0.7], [cx + 0.75, ty, 0.7], [cx - 0.75, ty, 0.7]];
+  const Bt = [[cx - 0.4, by, -0.34], [cx + 0.55, by, -0.34], [cx + 0.55, by, 0.34], [cx - 0.4, by, 0.34]];
+  r.add(face([T[0], T[1], Bt[1], Bt[0]], [0, 0, -1]), face([T[3], T[2], Bt[2], Bt[3]], [0, 0, 1]), face([T[0], T[3], Bt[3], Bt[0]], [-1, 0, 0]), face([T[1], T[2], Bt[2], Bt[1]], [1, 0, 0]));
+  for (const [dx, dz] of [[-0.6, -0.55], [0.6, -0.55], [-0.6, 0.55], [0.6, 0.55]]) r.add(boxB(0.06, ty, 0.06, M.white, cx + dx, 0, dz));
+}
+
+/* ---------- 12. Escalera marina + plataforma superior (propuesta) ---------- */
+{
+  const e = part('escalera', 'Escalera_marina');
+  const lz = -D.baseW / 2 - 0.3, top = D.yC1 + 0.05 + D.rail;
+  for (const s of [-1, 1]) e.add(boxB(0.06, top, 0.06, M.white, s * 0.22, 0, lz));
+  for (let yy = 0.3; yy < D.yC1; yy += 0.3) { const r = cylM(0.014, 0.44, M.white, 0, 0, 0, 6, { edge: false }); r.rotation.z = Math.PI / 2; r.position.set(0, yy, lz); e.add(r); }
+  for (const yy of [B + 1.0, B + 3.0, B + 5.0]) for (const s of [-1, 1]) e.add(box(0.04, 0.04, -lz - D.R + 0.02, M.white, s * 0.22, yy, (lz - D.R) / 2));
+  e.add(box(0.04, 0.04, -lz - D.baseW / 2, M.white, 0.22, B - 0.08, (lz - D.baseW / 2) / 2));
+  const cg = new THREE.Group(); cg.position.set(0, 0, lz); cg.rotation.y = Math.PI; e.add(cg);
+  for (let yy = 2.4; yy <= top; yy += 0.9) {
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.015, 6, 24, Math.PI), M.white);
+    hoop.rotation.x = Math.PI / 2; hoop.position.set(0, yy, 0); hoop.castShadow = true; cg.add(hoop);
+  }
+  for (const a of [0.35, 1.2, 1.95, 2.8]) cg.add(box(0.03, top - 2.4, 0.03, M.white, Math.cos(a) * 0.36, 2.4 + (top - 2.4) / 2, Math.sin(a) * 0.36));
+  // pasarela corta de la escalera a la plataforma
+  e.add(box(0.7, 0.04, -lz - D.R + 0.05, M.white, 0, D.yC1 + 0.04, (lz - D.R) / 2));
+
+  const b = part('barandal', 'Plataforma_superior');
+  const y = D.yC1 + 0.06, R = D.R + 0.02;
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, 256, 256); x.strokeStyle = '#d0d0cb'; x.lineWidth = 2;
+  for (let i = 0; i <= 256; i += 16) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 256); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); t.encoding = THREE.sRGBEncoding;
+  const grt = new THREE.Mesh(new THREE.CircleGeometry(R, 48), new THREE.MeshStandardMaterial({ map: t, roughness: 1 }));
+  grt.rotation.x = -Math.PI / 2; grt.position.y = y + 0.01; grt.receiveShadow = true; b.add(grt);
+  const gap = 0.6, n = 20, a0 = -Math.PI / 2 + gap / 2 / R, a1 = Math.PI * 1.5 - gap / 2 / R;
+  const P = k => a0 + (a1 - a0) * k / n;
+  for (let k = 0; k <= n; k++) { const a = P(k); b.add(boxB(0.045, D.rail, 0.045, M.white, Math.cos(a) * R, y, Math.sin(a) * R)); }
+  for (const h of [D.rail, D.rail / 2]) for (let k = 0; k < n; k++) {
+    const p = P(k), q = P(k + 1);
+    b.add(pipe([Math.cos(p) * R, y + h, Math.sin(p) * R], [Math.cos(q) * R, y + h, Math.sin(q) * R], 0.022, M.white));
+  }
+}
+
+/* ---------- 13. Personas (escala) ---------- */
+function person(x, z, y = 0, ry = 0) {
+  const p = new THREE.Group(); p.position.set(x, y, z); p.rotation.y = ry;
+  const mm = M.white;
+  for (const s of [-1, 1]) p.add(cylM(0.065, 0.85, mm, s * 0.1, 0.425, 0, 10));
+  p.add(cylM(0.17, 0.62, mm, 0, 1.17, 0, 14, { r2: 0.2 }));
+  for (const s of [-1, 1]) p.add(cylM(0.045, 0.6, mm, s * 0.25, 1.15, 0, 8));
+  const h = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), mm); h.position.y = 1.62; h.castShadow = true; p.add(h);
+  p.add(cylM(0.13, 0.08, M.white, 0, 1.71, 0, 16, { r2: 0.1 }));
+  ROOT.add(p); toLayer('personas', p); return p;
+}
+person(-1.0, 2.5, 0, 2.4); person(3.2, 1.9, 0, -2.6); person(0.7, -0.75, D.yC1 + 0.07, 0.6); person(beltTail.x - 0.9, 0.9, 0, 2.0);
+
+/* ---------- 14. Huella, ejes, niveles, origen ---------- */
+const ANNO = new THREE.Group(); ANNO.name = 'Anotaciones'; scene.add(ANNO); toLayer('cotas', ANNO);
+let FOOT;
+function buildAnno() {
+  const bb = new THREE.Box3(); scene.updateMatrixWorld(true);
+  ROOT.traverse(o => { if (o.isMesh && !LAYERS.personas.some(p => p === o || p.getObjectById(o.id))) bb.expandByObject(o); });
+  const x0 = Math.floor(bb.min.x * 10) / 10 - 0.3, x1 = Math.ceil(bb.max.x * 10) / 10 + 0.3, z0 = Math.floor(bb.min.z * 10) / 10 - 0.3, z1 = Math.ceil(bb.max.z * 10) / 10 + 0.3;
+  FOOT = { x0, x1, z0, z1, h: bb.max.y };
+  const y = 0.01, a = D.baseA;
+  ANNO.add(dashLine([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], [x0, y, z0]], 0x3a3a38, 0.3, 0.15));
+  const circ = []; for (let k = 0; k <= 64; k++) { const t = k / 64 * Math.PI * 2; circ.push([Math.cos(t) * D.R, y, Math.sin(t) * D.R]); }
+  ANNO.add(dashLine(circ, 0x3a3a38, 0.12, 0.08));
+  const dz = z1 + 1.0;
+  ANNO.add(line([[x0, y, dz], [x1, y, dz]]), line([[x0, y, dz - 0.2], [x0, y, dz + 0.2]]), line([[x1, y, dz - 0.2], [x1, y, dz + 0.2]]));
+  ANNO.add(flatText(`HUELLA TOTAL ${(x1 - x0).toFixed(2)} m`, 0.34, (x0 + x1) / 2, dz + 0.38));
+  const dx = x1 + 1.0;
+  ANNO.add(line([[dx, y, z0], [dx, y, z1]]), line([[dx - 0.2, y, z0], [dx + 0.2, y, z0]]), line([[dx - 0.2, y, z1], [dx + 0.2, y, z1]]));
+  ANNO.add(flatText(`${(z1 - z0).toFixed(2)} m`, 0.32, dx + 0.4, (z0 + z1) / 2, Math.PI / 2));
+  ANNO.add(flatText(`BASE ${D.baseW.toFixed(2)} × ${D.baseW.toFixed(2)} m`, 0.22, 0, D.baseW / 2 + 0.35));
+  [-a, a].forEach((x, i) => {
+    ANNO.add(dashLine([[x, y, z0 - 0.5], [x, y, z1 + 0.5]], 0xa5a5a0, 0.12, 0.12));
+    const b = bubble(String(i + 1), 0.3); b.position.set(x, y + 0.002, z0 - 0.9); ANNO.add(b);
+  });
+  [[-a, 'A'], [a, 'B']].forEach(([z, t]) => {
+    ANNO.add(dashLine([[x0 - 0.5, y, z], [x1 + 0.5, y, z]], 0xa5a5a0, 0.12, 0.12));
+    const b = bubble(t, 0.3); b.position.set(x0 - 0.9, y + 0.002, z); ANNO.add(b);
+  });
+  ANNO.add(flatText('ORIGEN 0,0,0 · NPT +0.00', 0.16, 0.25, z0 - 0.35));
+  const lv = [[0, 'NPT +0.00'], [B, `BASE +${B.toFixed(2)}`], [D.yC0, `CILINDRO +${D.yC0.toFixed(2)}`], [D.yC1, `PLATAFORMA +${D.yC1.toFixed(2)}`], [D.hopTop, `TOLVA +${D.hopTop.toFixed(2)}`]];
+  for (const [yy, t] of lv) {
+    const g = new THREE.Group(); g.position.set(D.baseW / 2 + 1.2, yy, -D.baseW / 2 - 0.4);
+    g.add(line([[-0.5, 0, 0], [0.5, 0, 0]], 0x3a3a38));
+    const tri = new THREE.Mesh(new THREE.CircleGeometry(0.08, 3), new THREE.MeshBasicMaterial({ color: 0x222222 })); tri.rotation.z = -Math.PI / 2; tri.position.set(-0.38, 0.06, 0); g.add(tri);
+    const s = textSprite(t, 0.22); s.position.set(0.6, 0.0, 0); s.center.set(0, 0.5); g.add(s);
+    ANNO.add(g);
+  }
+  const n = new THREE.Group(); n.position.set(x1 + 1.0, 0.01, z0 - 1.0);
+  const ar = new THREE.Mesh(new THREE.CircleGeometry(0.4, 3), new THREE.MeshBasicMaterial({ color: 0x222222 })); ar.rotation.x = -Math.PI / 2; ar.rotation.z = Math.PI / 2; ar.scale.set(0.5, 1, 1); n.add(ar);
+  n.add(flatText('N (POR DEFINIR)', 0.2, 0, 0.65)); ANNO.add(n);
+}
+
+/* ---------- partículas (follaje) ---------- */
+function dotTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
+  g.fillStyle = '#4f8a2b'; g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.beginPath(); g.ellipse(16, 16, 13, 8, 0.6, 0, Math.PI * 2); g.fill(); g.stroke();
+  return new THREE.CanvasTexture(c);
+}
+const PMAT = new THREE.PointsMaterial({ size: 0.11, map: dotTex(), transparent: true, alphaTest: 0.3, sizeAttenuation: true, depthWrite: false });
+function points(n) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3));
+  const p = new THREE.Points(g, PMAT); p.frustumCulled = false; p.raycast = () => {}; scene.add(p); p.visible = false;
+  const seeds = Array.from({ length: n }, (_, i) => ({ u: i / n, r: Math.random(), q: Math.random(), w: Math.random() }));
+  return { p, seeds, arr: g.attributes.position.array };
+}
+const PB = points(240); PB.p.material = PMAT.clone(); PB.p.material.size = 0.2;
+const PM = points(260), PD = points(70);
+
+/* =====================================================================
+   FICHAS
+   ===================================================================== */
+const F = {
+  silo: { k: 'Recipiente', t: 'Silo mezclador 27 m³', p: 'Recipiente vertical donde se guarda y se mezcla el follaje. El cono inferior lo concentra hacia el sinfín y hacia la compuerta de descarga.',
+    r: [['Cuerpo cilíndrico', `Ø ${(2 * D.R).toFixed(2)} m × ${(D.yC1 - D.yC0).toFixed(2)} m de alto`], ['Cono inferior', `≈ 2.00 m (dibujo); boca Ø ${(2 * D.rK0).toFixed(2)} m (supuesto)`], ['Capacidad', `27.7 m³ en el cilindro (cotización) · ≈ ${(V_CYL + V_CONE).toFixed(1)} m³ con el cono`], ['Material', 'Placa 1/4" acero al carbón ASTM A-36 rolada, soldadura 6010 / 7018'], ['Interior', 'Sistema anticorrosivo, color a elegir (≈ 40 m²)'], ['Altura del equipo', '7.50 m (dibujo), más la base']] },
+  base: { k: 'Soporte', t: 'Base elevada con hueco de descarga', p: 'Mesa de acero que levanta el mezclador para que el material salga por abajo. Al centro tiene un hueco por donde pasa la bajante hasta el costal, que queda sobre la báscula.',
+    r: [['Medidas', `${D.baseW.toFixed(2)} × ${D.baseW.toFixed(2)} m, cubierta a +${B.toFixed(2)} m (propuesta)`], ['Hueco', `${D.hole.toFixed(2)} × ${D.hole.toFixed(2)} m con brocal`], ['Columnas', `4 IPR, a ${(2 * D.baseA).toFixed(2)} m entre ejes, sobre dados de concreto`], ['Paso libre abajo', `≈ ${(B - 0.16).toFixed(2)} m, frente abierto para sacar costales`], ['Estado', 'Propuesta, no cotizada']] },
+  tolva: { k: 'Carga', t: 'Tolva de llenado superior', p: 'Boca de carga sobre la tapa del silo. Recibe el follaje que descarga la banda.',
+    r: [['Boca', `${D.hopW.toFixed(2)} × ${D.hopW.toFixed(2)} m`], ['Altura', '1.00 m (cotización)'], ['Incluye', 'Tapa abatible y boquilla de carga'], ['Material', 'Acero al carbón cal. 3 mm'], ['Posición', 'Desplazada del centro para dejar libre el motor (supuesto)']] },
+  sinfin: { k: 'Mezclado', t: 'Sinfín vertical helicoidal', p: 'Gira al centro del silo: toma el follaje del fondo del cono, lo sube y lo deja caer arriba. La recirculación continua homogeneiza la mezcla y evita que se compacte.',
+    r: [['Tipo', 'Helicoidal completo, eje y chumaceras'], ['Hélice', `Ø ${(2 * D.augerR).toFixed(2)} m, paso ${D.augerPitch.toFixed(2)} m (supuesto)`], ['Largo', `≈ ${(D.yC1 - 0.45 - D.yK0 - 0.2).toFixed(1)} m`], ['Apoyos', 'Chumacera arriba en la tapa y abajo en el cono (supuesto)']] },
+  motor: { k: 'Accionamiento', t: 'Motorreductor 1 HP', p: 'Va sobre la tapa del silo y mueve el sinfín desde arriba, para dejar libre la salida inferior del cono.',
+    r: [['Potencia', '1 HP (cotización)'], ['Control', 'Variador / arrancador junto al panel'], ['Posición', 'Sobre la tapa, al centro (supuesto)']] },
+  compuerta: { k: 'Descarga', t: 'Compuerta de descarga + bajante', p: 'Compuerta tipo cuchilla en la boca del cono. Al abrirla, el follaje baja por la bajante, cruza el hueco de la base y llena el costal.',
+    r: [['Compuerta', 'Con actuador neumático o eléctrico (cotización)'], ['Bajante', `De +${GATE.yS.toFixed(2)} a +${GATE.yE.toFixed(2)} m, Ø ≈ 0.35 m (supuesto)`]] },
+  estructura: { k: 'Soporte', t: 'Estructura de soporte del silo', p: 'Cuatro columnas en las esquinas que cargan el silo con orejas y vigas perimetrales, apoyadas sobre la base elevada.',
+    r: [['Perfil', 'IPR 6" × 4" de 17.7 kg/m (cotización, ≈ 30 m)'], ['Columnas', `4, a ${(2 * D.legA).toFixed(2)} m entre ejes`], ['Incluye', 'Patas, refuerzos, base y contraventeo'], ['Dibujo', 'Indica perfil 100 × 100 × 6 mm']] },
+  bascula: { k: 'Pesaje', t: 'Báscula de piso 300 kg + costal', p: 'Queda bajo la base, justo debajo del hueco. Pesa el costal mientras se llena y avisa cuándo cerrar la compuerta. Luego se retira el costal por el frente.',
+    r: [['Plataforma', `${D.scaleW.toFixed(2)} × ${D.scaleW.toFixed(2)} m (cotización)`], ['Capacidad', '300 kg'], ['Celdas', '4 + indicador digital'], ['Meta por costal', `${D.bagSet} kg (supuesto)`]] },
+  tablero: { k: 'Control', t: 'Panel de control eléctrico', p: 'Caja de control con interruptores, luces y pantalla. Desde aquí se arranca la banda y el mezclado y se abre la compuerta; el PLC coordina el pesaje.',
+    r: [['Incluye', 'Interruptores, luces indicadoras, pantalla, variador / arrancador'], ['Programación', 'Montaje, alineación y pruebas con PLC (cotización)'], ['Altura', 'Al alcance del operador, junto a la báscula (supuesto)']] },
+  banda: { k: 'Carga · propuesta', t: 'Banda de llenado', p: 'Propuesta para subir el follaje desde una tolva en piso hasta la tolva superior. Las tablillas en chevrón evitan que el material resbale en la pendiente.',
+    r: [['Longitud', `≈ ${D.beltL.toFixed(1)} m`], ['Inclinación', `${D.beltA}°`], ['Descarga', `+${D.beltHeadY.toFixed(2)} m, sobre la tolva`], ['Proyección en planta', `${(D.beltL * Math.cos(D.beltA * RAD)).toFixed(1)} m`], ['Ancho', `${D.beltW.toFixed(2)} m`], ['Estado', 'Propuesta, por confirmar con el proveedor']] },
+  tolva_recepcion: { k: 'Carga · propuesta', t: 'Tolva de recepción en piso', p: 'Punto donde se vacía el follaje, a mano o con cargador, para que la banda lo suba.',
+    r: [['Boca', '1.50 × 1.40 m (supuesto)'], ['Altura de carga', '+2.00 m (supuesto)']] },
+  escalera: { k: 'Acceso · propuesta', t: 'Escalera marina', p: 'Acceso del piso a la plataforma superior para mantenimiento del motor y la tolva.',
+    r: [['Altura', `≈ ${(D.yC1 + 0.05).toFixed(2)} m`], ['Jaula', 'Desde +2.40 m'], ['Estado', 'Propuesta, no cotizada']] },
+  barandal: { k: 'Acceso · propuesta', t: 'Plataforma superior con barandal', p: 'Rejilla sobre la tapa del silo con barandal perimetral, para revisar el motor y la tolva.',
+    r: [['Nivel', `+${(D.yC1 + 0.06).toFixed(2)} m`], ['Barandal', `${D.rail.toFixed(2)} m con pasamanos intermedio`], ['Estado', 'Propuesta, no cotizada']] }
+};
+const ficha = id => F[id];
+
+/* =====================================================================
+   RÓTULOS HTML
+   ===================================================================== */
+const labelsEl = document.getElementById('labels');
+const TAGS = [];
+function tag(id, txt, num, pos, near = 999, ref) {
+  const el = document.createElement('div'); el.className = 'tag';
+  el.innerHTML = (num ? `<b>${num}</b>` : '') + txt;
+  el.addEventListener('pointerdown', e => e.stopPropagation());
+  el.addEventListener('click', e => { e.stopPropagation(); stopTour(); select(id, true); });
+  labelsEl.appendChild(el); TAGS.push({ id, el, near, pos: new THREE.Vector3(...pos), ref: new THREE.Vector3(...(ref || pos)) });
+}
+tag('tolva_recepcion', 'Tolva de recepción', 1, [beltTail.x + 0.4, 2.4, 0]);
+tag('banda', 'Banda de llenado', 2, [beltTail.x + D.beltL * 0.55 * Math.cos(D.beltA * RAD), beltTail.y + D.beltL * 0.55 * Math.sin(D.beltA * RAD) + 0.6, 0]);
+tag('tolva', 'Tolva de llenado', 3, [D.hopX, D.hopTop + 0.3, 0.4]);
+tag('motor', 'Motorreductor 1 HP', 4, [0.4, D.yC1 + 0.95, 0]);
+tag('silo', 'Silo Ø 2.80 m', 5, [0, D.yC0 + 2.4, D.R + 0.05]);
+tag('sinfin', 'Sinfín vertical', 6, [0, D.yC0 + 1.4, 0.3]);
+tag('compuerta', 'Compuerta y bajante', 7, [0.3, D.yK0 - 0.35, 0.3]);
+tag('bascula', 'Báscula 300 kg', 8, [D.scaleW / 2 + 0.15, 1.6, 0.9]);
+tag('base', 'Base elevada', 9, [-D.baseA, B + 0.25, D.baseA]);
+tag('tablero', 'Panel de control', 10, [2.45, 2.35, 1.0]);
+tag('estructura', 'Estructura IPR', 11, [D.legA, D.yC0 + 1.2, D.legA]);
+tag('escalera', 'Escalera marina', 12, [0, B + 3.5, -D.baseW / 2 - 0.3]);
+tag('barandal', 'Plataforma superior', 13, [-0.9, D.yC1 + 1.4, -0.9]);
+
+/* =====================================================================
+   CAPAS
+   ===================================================================== */
+const layerState = { rotulos: true, corte: false, material: true, interior: true, banda: true, acceso: true, personas: true, cotas: true };
+const LAYER_UI = [['rotulos', 'Rótulos'], ['corte', 'Corte (ver interior)'], ['material', 'Material almacenado'], ['interior', 'Sinfín interior'], ['banda', 'Banda de llenado'], ['acceso', 'Escalera y plataforma superior'], ['personas', 'Personas'], ['cotas', 'Huella, ejes y niveles']];
+function applyLayers() {
+  labelsEl.style.display = layerState.rotulos ? '' : 'none';
+  CUT.forEach(o => o.visible = !layerState.corte);
+  FILL.visible = layerState.material;
+  (LAYERS.interior || []).forEach(o => o.visible = layerState.interior);
+  PARTS.escalera.group.visible = PARTS.barandal.group.visible = layerState.acceso;
+  PARTS.banda.group.visible = PARTS.tolva_recepcion.group.visible = layerState.banda;
+  (LAYERS.personas || []).forEach(o => o.visible = layerState.personas && (o.position.y < 1 || layerState.acceso));
+  ANNO.visible = layerState.cotas;
+  document.querySelectorAll('#layerList .sw').forEach(s => s.classList.toggle('on', !!layerState[s.dataset.k]));
+}
+function setLayer(k, v) { layerState[k] = v; applyLayers(); }
+document.getElementById('layerList').innerHTML = LAYER_UI.map(([k, t]) => `<div class="lay"><span>${t}</span><div class="sw" data-k="${k}"></div></div>`).join('');
+document.querySelectorAll('#layerList .sw').forEach(s => s.onclick = () => setLayer(s.dataset.k, !layerState[s.dataset.k]));
+
+/* =====================================================================
+   CÁMARA: vistas, vuelo, recorrido
+   ===================================================================== */
+const VIEWS = {
+  axo: { t: 'Axonométrica', p: [13, 12, 17], c: [-2.2, 4.6, 0] },
+  todo: { t: 'Todo el sistema', p: [8, 17, 27], c: [-5, 4, 0] },
+  frente: { t: 'Frente', p: [-2, 6, 24], c: [-3, 5, 0] },
+  interior: { t: 'Interior (corte)', p: [2, 8, 11], c: [0, 5.8, 0], cut: true },
+  descarga: { t: 'Descarga y báscula', p: [5.2, 3.4, 8.6], c: [0.2, 1.7, 0] },
+  carga: { t: 'Tolva y plataforma', p: [4.5, 12.5, 6.5], c: [-0.4, 9.0, 0] },
+  banda: { t: 'Banda de llenado', p: [-17, 6, 13], c: [-8, 4.5, 0] },
+  planta: { t: 'Planta', p: [-5, 34, 0.01], c: [-5, 0, 0] }
+};
+document.getElementById('viewBtns').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<button class="btn" data-v="${k}">${v.t}</button>`).join('');
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { stopTour(); goView(b.dataset.v); closeSheets(); });
+let fly = null;
+function flyTo(p, c, dur = 1.3) {
+  const c1 = new THREE.Vector3(...c), p1 = new THREE.Vector3(...p);
+  if (camera.aspect < 0.8) { p1.sub(c1).multiplyScalar(1.2).add(c1); }
+  fly = { p0: camera.position.clone(), c0: controls.target.clone(), p1, c1, t: 0, dur };
+}
+function goView(k, dur) { const v = VIEWS[k]; if (v.cut !== undefined) setLayer('corte', v.cut); flyTo(v.p, v.c, dur); }
+const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const TOUR = [['todo', 6], ['banda', 6], ['carga', 6], ['interior', 7], ['descarga', 7], ['frente', 6], ['axo', 6]];
+let tour = null;
+function startTour() { stopCycle(); tour = { i: 0, t: 0 }; goView(TOUR[0][0], 2); setRun(true); document.getElementById('bTour').classList.add('on'); }
+function stopTour() { if (!tour) return; tour = null; document.getElementById('bTour').classList.remove('on'); }
+
+/* =====================================================================
+   SELECCIÓN + FICHA
+   ===================================================================== */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let selBox = null, selId = null;
+function select(id, fly_ = true) {
+  selId = id;
+  if (selBox) { scene.remove(selBox); selBox = null; }
+  TAGS.forEach(t => t.el.classList.toggle('sel', t.id === id));
+  if (!id) { document.getElementById('ficha').classList.add('hidden'); return; }
+  const g = PARTS[id].group;
+  const bb = new THREE.Box3().setFromObject(g);
+  selBox = new THREE.Box3Helper(bb, 0x111111); selBox.raycast = () => {}; scene.add(selBox);
+  const f = ficha(id);
+  document.getElementById('fichaBody').innerHTML = `<div class="k">${f.k}</div><h2>${f.t}</h2><p>${f.p}</p><table>${f.r.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table><div class="sup">Medidas marcadas como "supuesto" se confirman con el fabricante.</div>`;
+  closeSheets(); document.getElementById('ficha').classList.remove('hidden');
+  if (id === 'sinfin') setLayer('corte', true);
+  if (fly_) {
+    const c = bb.getCenter(new THREE.Vector3()), s = bb.getSize(new THREE.Vector3()).length();
+    const dir = camera.position.clone().sub(controls.target).normalize();
+    if (dir.y > 0.85) dir.set(0.6, 0.5, 0.6).normalize();
+    if (id === 'compuerta' || id === 'bascula' || id === 'base') { dir.set(0.45, 0.3, 0.84).normalize(); }
+    const dist = Math.max(3.0, s * 1.15);
+    const cp = c.clone().addScaledVector(dir, dist);
+    if (Math.hypot(cp.x, cp.z) < D.R + 0.6 && cp.y < D.hopTop + 0.5) { cp.y = Math.max(cp.y, 3); cp.z = D.R + 5; }
+    flyTo(cp.toArray(), c.toArray(), 1.1);
+  }
+}
+let down = null;
+canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; stopTour(); hideHint(); });
+canvas.addEventListener('pointerup', e => {
+  if (!down) return; const d = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t; down = null;
+  if (d > 6 || dt > 450) return;
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObjects(ROOT.children, true);
+  for (const h of hits) {
+    let o = h.object, vis = true; for (let p = o; p; p = p.parent) if (!p.visible) vis = false;
+    if (!vis || (o.material && o.material.transparent && o.material.opacity < 0.5)) continue;
+    while (o && !o.userData.part) o = o.parent;
+    if (o) { select(o.userData.part, true); return; }
+  }
+  select(null);
+});
+
+/* =====================================================================
+   ANIMACIÓN DEL PROCESO
+   ===================================================================== */
+const RUN = { load: false, mix: false, dose: false, auto: false };
+function setRun(all) {
+  RUN.auto = all; RUN.load = RUN.mix = RUN.dose = all;
+  document.getElementById('bRun').classList.toggle('on', all);
+  document.getElementById('bRun').textContent = all ? 'Detener' : 'Animar todo';
+  applyLayers();
+}
+function updateLoad(dt) {
+  const sp = 0.9;
+  CLEATS.forEach(c => { c.userData.u = (c.userData.u + (RUN.load ? sp * dt / D.beltL : 0)) % 1; c.position.x = c.userData.u * D.beltL; });
+  PB.p.visible = RUN.load && layerState.banda;
+  if (!PB.p.visible) return;
+  const lt = levelTop(), a = PB.arr, extra = 3.2;
+  PB.seeds.forEach((s, i) => {
+    s.u += sp * dt / (D.beltL + extra); if (s.u > 1) { s.u -= 1; s.r = Math.random(); s.q = Math.random(); }
+    const along = s.u * (D.beltL + extra); let x, y, z;
+    if (along <= D.beltL) { const p = beltTail.clone().addScaledVector(beltDir, along); x = p.x; y = p.y + 0.27 + s.q * 0.08; z = (s.r - 0.5) * D.beltW * 0.8; }
+    else {
+      const t = (along - D.beltL) / sp; x = beltHead.x + Math.min(0.35, 0.5 * t) + (s.r - 0.5) * 0.3; y = beltHead.y + 0.1 - 4.9 * t * t; z = (s.q - 0.5) * 0.35;
+      if (y < D.yC1) { x = D.hopX + (s.r - 0.5) * 0.8 * (1 + (D.yC1 - y)); z = (s.q - 0.5) * 0.8 * (1 + (D.yC1 - y) * 0.5); }
+      if (y < lt) y = -50;
+    }
+    a[i * 3] = x; a[i * 3 + 1] = y; a[i * 3 + 2] = z;
+  });
+  PB.p.geometry.attributes.position.needsUpdate = true;
+}
+function updateMix(dt) {
+  const w = RUN.mix ? 2.6 : 0;
+  AUGER.rotation.y -= w * dt; SPIN.rotation.y -= w * dt;
+  PM.p.visible = RUN.mix && layerState.interior && layerState.corte && layerState.material;
+  if (!PM.p.visible) return;
+  const lt = levelTop(), y0 = D.yK0 + 0.25, a = PM.arr;
+  PM.seeds.forEach((s, i) => {
+    s.u += dt * 0.13; if (s.u > 1) { s.u -= 1; s.r = Math.random(); s.q = Math.random(); }
+    let x, y, z;
+    if (s.u < 0.7) { const f = s.u / 0.7, ang = f * 16 + s.q * 6.28 + AUGER.rotation.y, r = D.augerR * (0.45 + 0.5 * s.r); x = Math.cos(ang) * r; z = Math.sin(ang) * r; y = y0 + f * (lt + 0.15 - y0); }
+    else { const f = (s.u - 0.7) / 0.3, ang = s.q * 6.28, r = D.augerR + f * (D.R - 0.35) * (0.4 + 0.6 * s.r); x = Math.cos(ang) * r; z = Math.sin(ang) * r; y = lt + 0.15 + 0.25 * Math.sin(f * Math.PI) - f * 0.5; }
+    a[i * 3] = x; a[i * 3 + 1] = y; a[i * 3 + 2] = z;
+  });
+  PM.p.geometry.attributes.position.needsUpdate = true;
+}
+function updateDose(dt) {
+  const s = STN[0], G = GATE, want = RUN.dose;
+  s.t += dt;
+  if (s.phase === 'wait' && want && s.t > 0.8) { s.phase = 'fill'; s.t = 0; }
+  if (s.phase === 'fill') { s.kg = Math.min(D.bagSet, s.kg + dt * 20); if (s.kg >= D.bagSet) { s.phase = 'full'; s.t = 0; } if (!want) { s.phase = 'wait'; s.t = 0; } setLevel(level - dt * 0.002); }
+  if (s.phase === 'full' && s.t > 1.2 && want) { s.phase = 'remove'; s.t = 0; }
+  if (s.phase === 'remove') { const f = Math.min(1, s.t / 1.6); s.bag.position.z = f * 2.3; s.kg = D.bagSet * (1 - Math.min(1, f * 3)); if (f >= 1) { s.phase = 'new'; s.t = 0; s.kg = 0; } }
+  if (s.phase === 'new') { const f = Math.min(1, s.t / 0.8); s.bag.position.z = 0; s.bag.position.y = 0.12 + (1 - f) * 0.6; s.bag.scale.set(1, 0.4 + 0.6 * f, 1); if (f >= 1) { s.phase = 'wait'; s.t = 0; s.bag.position.y = 0.12; } }
+  const tgt = s.phase === 'fill' ? 1 : 0; G.open += (tgt - G.open) * Math.min(1, dt * 6);
+  G.plate.position.x = G.open * 0.42; G.rod.position.x = 0.3 + G.open * 0.42;
+  const f = s.kg / D.bagSet; s.cont.visible = f > 0.01 && s.phase !== 'new' && s.phase !== 'wait'; s.cont.scale.y = Math.max(0.01, 0.82 * f); s.cont.position.y = 0.02 + 0.41 * f;
+  drawScale(s);
+  PANEL.lamps[0].emissive.setHex(G.open > 0.3 ? 0xd23c2c : 0x000000);
+  PANEL.lamps[1].emissive.setHex(RUN.mix ? 0x2e8b57 : 0x000000);
+  const P = PD; P.p.visible = G.open > 0.3;
+  if (P.p.visible) {
+    const a = P.arr, bot = 0.12 + 0.88 * Math.max(0.15, f) - 0.05;
+    P.seeds.forEach((sd, i) => {
+      sd.u = (sd.u + dt * 1.4) % 1; const top = G.yS + 0.1;
+      a[i * 3] = (sd.r - 0.5) * 0.2; a[i * 3 + 1] = top - sd.u * (top - bot); a[i * 3 + 2] = (sd.q - 0.5) * 0.2;
+    });
+    P.p.geometry.attributes.position.needsUpdate = true;
+  }
+}
+
+/* =====================================================================
+   CICLO PASO A PASO
+   ===================================================================== */
+const STEPS = [
+  { hl: ['tolva_recepcion', 'banda', 'tolva'], t: 'Carga con banda (propuesta)', d: 'El follaje se vacía en la tolva de recepción en piso y la banda lo sube hasta la tolva de llenado sobre el silo. El nivel del silo sube.', v: 'banda', run: { load: 1 }, cut: false, dur: 10, cam: { p: [-12, 9, 14], c: [-4, 6, 0] } },
+  { hl: ['tolva', 'motor'], t: 'Entrada al silo', d: 'La banda descarga en la tolva superior y el material cae dentro del silo. El panel muestra el nivel de llenado.', v: 'carga', run: { load: 1 }, cut: true, dur: 8, cam: { p: [4.5, 11, 9], c: [-0.3, 7.6, 0] } },
+  { hl: ['sinfin', 'motor'], t: 'Mezclado con sinfín vertical', d: 'El motorreductor de 1 HP, sobre la tapa, gira el sinfín al centro del silo: sube el follaje del cono y lo deja caer arriba para homogeneizar la mezcla.', v: 'interior', run: { mix: 1 }, cut: true, dur: 10 },
+  { hl: ['compuerta', 'bascula', 'base'], t: 'Descarga por el hueco de la base', d: 'Se abre la compuerta en la boca del cono; el follaje baja por la bajante, cruza el hueco de la base y llena el costal. La báscula de 300 kg pesa en tiempo real y la compuerta cierra al llegar a la meta.', v: 'descarga', run: { mix: 1, dose: 1 }, cut: false, dur: 12 },
+  { hl: ['bascula'], t: 'Retiro y nuevo costal', d: 'Con la meta alcanzada se saca el costal lleno por el frente libre de la base y se coloca uno vacío. El ciclo se repite hasta vaciar el lote.', v: 'descarga', run: { mix: 1, dose: 1 }, cut: false, dur: 9, cam: { p: [2.6, 2.2, 7.6], c: [0, 1.0, 1.0] } },
+  { hl: ['tablero'], t: 'Operación continua', d: 'Todo el equipo trabajando: carga con banda, mezclado y descarga por peso, controlados desde el panel.', v: 'axo', run: { load: 1, mix: 1, dose: 1 }, cut: false, dur: 10 }
+];
+let cyc = null;
+const stepEl = document.getElementById('step');
+document.getElementById('stDots').innerHTML = STEPS.map(() => '<i></i>').join('');
+function showStep(i) {
+  i = (i + STEPS.length) % STEPS.length; const s = STEPS[i];
+  cyc.i = i; cyc.t = 0;
+  document.getElementById('stN').textContent = i + 1; document.getElementById('stT').textContent = s.t; document.getElementById('stD').textContent = s.d;
+  document.querySelectorAll('#stDots i').forEach((d, k) => d.classList.toggle('on', k <= i));
+  RUN.auto = false; RUN.load = !!s.run.load; RUN.mix = !!s.run.mix; RUN.dose = !!s.run.dose;
+  if (i === 3) { const st = STN[0]; st.phase = 'wait'; st.kg = 0; st.t = 0; st.bag.position.set(0, 0.12, 0); st.bag.scale.set(1, 1, 1); }
+  if (i === 0) setLevel(0.2);
+  setExplode(false); HL = new Set(s.hl || []);
+  setLayer('corte', s.cut);
+  if (s.cam) flyTo(s.cam.p, s.cam.c, 1.5); else { const v = VIEWS[s.v]; flyTo(v.p, v.c, 1.5); }
+  document.getElementById('bRun').classList.remove('on'); document.getElementById('bRun').textContent = 'Animar todo';
+}
+function startCycle() { stopTour(); closeSheets(); select(null, false); cyc = { i: 0, t: 0, play: true }; stepEl.classList.remove('hidden'); document.getElementById('stPlay').textContent = 'Pausa'; document.getElementById('bCycle').classList.add('on'); showStep(0); }
+function stopCycle() { if (!cyc) return; cyc = null; HL = new Set(); stepEl.classList.add('hidden'); document.getElementById('bCycle').classList.remove('on'); setRun(false); }
+document.getElementById('bCycle').onclick = () => cyc ? stopCycle() : startCycle();
+document.getElementById('stNext').onclick = () => showStep(cyc.i + 1);
+document.getElementById('stPrev').onclick = () => showStep(cyc.i - 1);
+document.getElementById('stPlay').onclick = () => { cyc.play = !cyc.play; document.getElementById('stPlay').textContent = cyc.play ? 'Pausa' : '▶ Seguir'; };
+document.getElementById('stClose').onclick = stopCycle;
+document.getElementById('bRun').onclick = () => { stopCycle(); setExplode(false); setRun(!RUN.auto); };
+document.getElementById('bTour').onclick = () => tour ? stopTour() : startTour();
+
+function closeSheets() { document.querySelectorAll('.sheet').forEach(s => s.classList.add('hidden')); }
+document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const s = document.getElementById(b.dataset.s), was = s.classList.contains('hidden'); closeSheets(); if (was) s.classList.remove('hidden'); });
+document.querySelectorAll('.sheet .x').forEach(b => b.onclick = () => { closeSheets(); if (b.parentElement.id === 'ficha') select(null, false); });
+setTimeout(hideHint, 7000);
+function hideHint() { document.getElementById('hint').style.opacity = 0; }
+
+/* ---------- info / exportar ---------- */
+function buildInfo() {
+  const w = (FOOT.x1 - FOOT.x0).toFixed(2), d = (FOOT.z1 - FOOT.z0).toFixed(2);
+  document.getElementById('infoBody').innerHTML = `
+  <p><b>Para insertar en un terreno:</b> el modelo está a escala real en metros. El origen 0,0,0 es el eje del silo en el nivel de piso terminado (NPT +0.00). La banda de llenado sale hacia −X, la escalera queda atrás (−Z) y el frente para sacar costales y el panel de control ven hacia +Z. El norte está por definir.</p>
+  <p><b>Huella total marcada:</b> ${w} × ${d} m (incluye la banda propuesta) · altura máxima ≈ ${FOOT.h.toFixed(2)} m. Sin banda, el equipo ocupa la base de ${D.baseW.toFixed(2)} × ${D.baseW.toFixed(2)} m y llega a +${D.hopTop.toFixed(2)} m.</p>
+  <p><b>Lo que viene de la cotización y del dibujo:</b> silo de Ø 2.80 m con cuerpo cilíndrico de 4.50 m (27.7 m³) y cono inferior, placa de 1/4" A-36; tolva de llenado de 1.00 m con tapa y boquilla; sinfín vertical helicoidal; motorreductor de 1 HP con variador; compuerta de descarga con actuador; báscula de piso de 2.80 × 2.80 m y 300 kg con 4 celdas e indicador; soportería IPR 6" × 4"; anticorrosivo interior; panel de control; 7.50 m de altura del equipo.</p>
+  <p><b>Propuestas (no cotizadas):</b> base elevada de ${D.baseW.toFixed(2)} × ${D.baseW.toFixed(2)} m a +${B.toFixed(2)} m con hueco de ${D.hole.toFixed(2)} m; banda de llenado de ≈ ${D.beltL.toFixed(1)} m a ${D.beltA}° con tolva de recepción en piso; escalera marina y plataforma superior con barandal.</p>
+  <p><b>Supuestos (confirmar con el fabricante):</b></p>
+  <ul>
+    <li>Motorreductor sobre la tapa moviendo el sinfín desde arriba, para dejar libre la salida del cono; tolva desplazada ${Math.abs(D.hopX).toFixed(2)} m del centro.</li>
+    <li>Compuerta tipo cuchilla en la boca del cono y bajante hasta +${GATE.yE.toFixed(2)} m; meta de ${D.bagSet} kg por costal.</li>
+    <li>Hélice de Ø ${(2 * D.augerR).toFixed(2)} m. Volumen geométrico con cono ≈ ${(V_CYL + V_CONE).toFixed(1)} m³; el dibujo indica aprox. 25 m³ útiles.</li>
+    <li>Posición del panel de control y de la escalera.</li>
+  </ul>
+  <p class="small">Modelo ilustrativo para explicar el funcionamiento. No válido para construcción.</p>
+  <button class="btn" id="bGlb">Descargar modelo .glb</button>`;
+  document.getElementById('bGlb').onclick = exportGLB;
+}
+function exportGLB() {
+  if (!THREE.GLTFExporter) return alert('Exportador no disponible');
+  const vis = []; ROOT.traverse(o => { if (o.isSprite || o.isPoints) { vis.push([o, o.visible]); o.visible = false; } });
+  new THREE.GLTFExporter().parse(ROOT, res => {
+    vis.forEach(([o, v]) => o.visible = v);
+    const blob = new Blob([res], { type: 'model/gltf-binary' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'Mezclador_Follaje_27m3_R0.glb'; a.click();
+  }, { binary: true, onlyVisible: true });
+}
+
+/* =====================================================================
+   LOOP
+   ===================================================================== */
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 52 : 38; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize);
+const tmp = new THREE.Vector3();
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (fly) { fly.t += dt / fly.dur; const k = ease(Math.min(1, fly.t)); camera.position.lerpVectors(fly.p0, fly.p1, k); controls.target.lerpVectors(fly.c0, fly.c1, k); if (fly.t >= 1) fly = null; }
+  if (tour && !fly) {
+    tour.t += dt; const [, dur] = TOUR[tour.i];
+    const off = camera.position.clone().sub(controls.target); off.applyAxisAngle(new THREE.Vector3(0, 1, 0), dt * 0.06); camera.position.copy(controls.target).add(off);
+    if (tour.t > dur) { tour.i = (tour.i + 1) % TOUR.length; tour.t = 0; goView(TOUR[tour.i][0], 2.2); }
+  }
+  if (cyc && cyc.play) {
+    cyc.t += dt; const s = STEPS[cyc.i];
+    if (cyc.i <= 1) setLevel(level + dt * 0.035);
+    if (cyc.t > s.dur) showStep(cyc.i + 1);
+  }
+  if (RUN.auto && RUN.load) setLevel(level + dt * (level > 0.8 ? -0.004 : 0.008));
+  updateLoad(dt); updateMix(dt); updateDose(dt); drawPanel();
+  animR2(dt, now);
+  controls.update();
+  renderer.render(scene, camera);
+  const w = innerWidth, h = innerHeight;
+  if (layerState.rotulos) for (const t of TAGS) {
+    const g = PARTS[t.id].group; let vis = g.visible;
+    for (let p = g.parent; p && vis; p = p.parent) if (!p.visible) vis = false;
+    if (t.id === 'sinfin') vis = vis && layerState.corte;
+    const off = g.position;
+    if (vis) { const dc = camera.position.distanceTo(t.ref); vis = t.near > 0 ? dc < t.near : dc >= -t.near; }
+    if (vis) { tmp.copy(t.pos).add(off).project(camera); vis = tmp.z < 1 && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05; }
+    t.el.style.display = vis ? '' : 'none';
+    if (vis) { t.el.style.left = ((tmp.x * 0.5 + 0.5) * w) + 'px'; t.el.style.top = ((-tmp.y * 0.5 + 0.5) * h - 10) + 'px'; }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* =====================================================================
+   COLOR POR EQUIPO + INTERACCIÓN (resaltado, lista de partes, separar)
+   ===================================================================== */
+const PAL = {
+  silo: { w: 0xe8edf1, b: 0x2f6f9f, s: 0x2f6f9f },
+  tolva: { w: 0xe67e22, b: 0xc8641a, s: 0xe67e22 },
+  banda: { w: 0xe67e22, b: 0xc8641a, s: 0xc8641a },
+  tolva_recepcion: { w: 0xe67e22, b: 0xc8641a, s: 0xc8641a },
+  sinfin: { w: 0x5fb37a, b: 0x37424d, s: 0x5fb37a },
+  motor: { w: 0x2e8b57, b: 0x37424d, s: 0x2e8b57 },
+  compuerta: { w: 0xd0d6dc, b: 0xd23c2c, s: 0xd23c2c },
+  estructura: { w: 0x6f7b88, b: 0x56616d, s: 0x56616d },
+  base: { w: 0x8a96a3, b: 0x56616d, s: 0x8a96a3 },
+  bascula: { w: 0xc3cad1, b: 0xf2b705, s: 0xf2b705 },
+  tablero: { w: 0xf1f3f5, b: 0x7d8a96, s: 0x7d8a96 },
+  escalera: { w: 0x8e6bbf, b: 0x6c4f99, s: 0x8e6bbf },
+  barandal: { w: 0x8e6bbf, b: 0x55606b, s: 0x8e6bbf }
+};
+const PMATS = {};
+function recolor() {
+  M.grey.color.setHex(0x6f9e3f);
+  const cache = {};
+  const mk = (id, hex, base) => {
+    const k = id + ':' + hex + ':' + base.side + ':' + base.uuid;
+    if (!cache[k]) { const m = base.clone(); m.color.setHex(hex); m.emissive = new THREE.Color(0); (PMATS[id] = PMATS[id] || []).push(m); cache[k] = m; }
+    return cache[k];
+  };
+  for (const id in PARTS) {
+    const p = PAL[id]; if (!p) continue;
+    const walk = o => {
+      if (o.userData.keep) return;
+      if (o.isMesh && !o.isSprite) {
+        const map = m => {
+          if (m === M.white || m === M.white2) return mk(id, p.w, m);
+          if (m === M.black) return mk(id, p.b, m);
+          if (m === M.grey) return mk(id, id === 'base' ? 0xc9c7c0 : p.b, m);
+          if (m === M.belt) return mk(id, 0x2b2f33, m);
+          if (m === M.inner) return mk(id, 0xdfe6ec, m);
+          return m;
+        };
+        o.material = Array.isArray(o.material) ? o.material.map(map) : map(o.material);
+      }
+      o.children.forEach(walk);
+    };
+    walk(PARTS[id].group);
+  }
+  TAGS.forEach(t => { const b = t.el.querySelector('b'), p = PAL[t.id]; if (b && p) { const hex = '#' + p.s.toString(16).padStart(6, '0'); b.style.background = hex; b.style.borderColor = hex; b.style.color = '#fff'; } });
+}
+const swatch = id => '#' + PAL[id].s.toString(16).padStart(6, '0');
+
+let HL = new Set(), hoverId = null, explode = 0, explodeT = 0;
+const EXP = { tolva: [0, 1.4, 0], motor: [0, 1.8, 0], barandal: [0, 0.7, 0], escalera: [0, 0, -1.3], banda: [-2.5, 0, 0], tolva_recepcion: [-2.5, 0, 0], compuerta: [0, -0.35, 0], bascula: [0, 0, 2.6], tablero: [0.9, 0, 0.9] };
+function setExplode(on) {
+  explodeT = on ? 1 : 0;
+  const b = document.getElementById('bExp'); b.classList.toggle('on', on); b.textContent = on ? 'Unir partes' : 'Separar partes';
+  if (on) { stopTour(); setRun(false); setLayer('corte', true); }
+}
+function buildR2() {
+  const slab = new THREE.Mesh(new THREE.PlaneGeometry(FOOT.x1 - FOOT.x0, FOOT.z1 - FOOT.z0), new THREE.MeshStandardMaterial({ color: 0xdedfda, roughness: 1 }));
+  slab.rotation.x = -Math.PI / 2; slab.position.set((FOOT.x0 + FOOT.x1) / 2, 0.004, (FOOT.z0 + FOOT.z1) / 2); slab.receiveShadow = true; slab.raycast = () => {}; scene.add(slab);
+  const order = ['tolva_recepcion', 'banda', 'tolva', 'motor', 'silo', 'sinfin', 'compuerta', 'bascula', 'base', 'tablero', 'estructura', 'escalera', 'barandal'];
+  const el = document.getElementById('partList');
+  el.innerHTML = order.map(id => `<div class="pl" data-p="${id}"><i style="background:${swatch(id)}"></i>${ficha(id).t}<span>${ficha(id).k}</span></div>`).join('');
+  el.querySelectorAll('.pl').forEach(d => d.onclick = () => { stopTour(); select(d.dataset.p, true); });
+  document.getElementById('bExp').onclick = () => setExplode(explodeT === 0);
+  canvas.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || e.buttons) return;
+    ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+    let id = null;
+    for (const h of ray.intersectObjects(ROOT.children, true)) {
+      let o = h.object, vis = true; for (let p = o; p; p = p.parent) if (!p.visible) vis = false;
+      if (!vis || (o.material && o.material.transparent && o.material.opacity < 0.5)) continue;
+      while (o && !o.userData.part) o = o.parent; if (o) { id = o.userData.part; break; }
+    }
+    hoverId = id; canvas.style.cursor = id ? 'pointer' : '';
+  });
+}
+function animR2(dt, now) {
+  explode += (explodeT - explode) * Math.min(1, dt * 4);
+  for (const id in EXP) { const g = PARTS[id].group, o = EXP[id]; g.position.set(o[0] * explode, o[1] * explode, o[2] * explode); }
+  if (selBox && selId) selBox.box.setFromObject(PARTS[selId].group);
+  FILL.visible = layerState.material && explode < 0.05;
+  const pulse = 0.5 + 0.5 * Math.sin(now / 260);
+  for (const id in PMATS) {
+    let e = 0;
+    if (HL.has(id)) e = Math.max(e, 0.18 + 0.22 * pulse);
+    if (id === selId) e = Math.max(e, 0.22 + 0.12 * pulse);
+    if (id === hoverId) e = Math.max(e, 0.3);
+    for (const m of PMATS[id]) m.emissive.copy(m.color).multiplyScalar(e);
+  }
+}
+
+/* ---------- arranque ---------- */
+function init() {
+  recolor(); buildAnno(); buildR2(); buildInfo(); applyLayers(); resize(); drawPanel();
+  const v = VIEWS.axo; camera.position.set(...v.p); controls.target.set(...v.c);
+  if (camera.aspect < 0.8) { controls.target.y += 1.2; camera.position.sub(controls.target).multiplyScalar(1.2).add(controls.target); }
+  document.getElementById('load').remove();
+  requestAnimationFrame(frame);
+  window.__ready = true;
+}
+(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(init);
+</script>
+</body>
+</html>

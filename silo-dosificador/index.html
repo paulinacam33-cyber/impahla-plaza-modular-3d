@@ -54,6 +54,26 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:
 #info .small{font-size:10.5px;color:var(--mid)}
 #hint{position:fixed;left:50%;bottom:calc(66px + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:11px;color:var(--mid);letter-spacing:.05em;background:rgba(255,255,255,.85);padding:4px 10px;pointer-events:none;transition:opacity .6s}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#fff;font-size:11px;letter-spacing:.2em;color:var(--mid);z-index:9}
+#hud{position:fixed;right:10px;top:calc(54px + env(safe-area-inset-top));width:330px;max-height:calc(100vh - 140px);overflow:auto;background:rgba(255,255,255,.96);border:1px solid var(--line);padding:10px 12px;box-shadow:0 10px 40px rgba(0,0,0,.08);font-size:12px;z-index:3}
+#hud .hh{font-size:11px;letter-spacing:.16em;font-weight:500;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+#hud .hh button{border:0;background:none;font-size:18px;color:var(--mid);cursor:pointer}
+#hud .hr{display:flex;gap:6px;align-items:flex-start;padding:4px 0;border-bottom:1px solid #f0f0ec}
+#hud .hr>span{width:70px;flex:none;color:var(--mid);font-size:10.5px;padding-top:5px;text-transform:uppercase;letter-spacing:.06em}
+#hud .hr>div{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.hb{font:inherit;font-size:11px;border:1px solid #cfd4d9;background:#fff;padding:4px 7px;border-radius:3px;cursor:pointer}
+.hb.on{background:#1f6fae;border-color:#1f6fae;color:#fff}
+#hud input[type=range]{width:120px}
+#hudVal{margin-top:6px}
+#hud .kv{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dotted #e6e6e2}
+#hud .kv span{color:var(--mid)}#hud .kv b{font-weight:500;text-align:right}#hud .kv b.bad{color:#c0392b}
+#hud .psi{position:relative;height:6px;background:#eef0f2;margin:2px 0 4px;border-radius:3px}
+#hud .psi i{position:absolute;left:0;top:0;bottom:0;background:#3d9be9;border-radius:3px}
+#hud .psi u{position:absolute;top:-2px;bottom:-2px;width:1px;background:#c0392b}
+#hud .dd{display:flex;gap:6px;padding:3px 0;border-bottom:1px dotted #e6e6e2}#hud .dd b{color:#f08a24;width:22px}#hud .dd span{flex:1}#hud .dd i{font-style:normal;font-weight:500}
+#hud .small{font-size:10px;color:var(--mid);margin-top:6px}
+#alarm{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(66px + env(safe-area-inset-bottom));padding:7px 14px;font-size:12px;letter-spacing:.04em;z-index:4;max-width:92%;text-align:center}
+#alarm.bad{background:#c0392b;color:#fff}#alarm.warn{background:#fff4d6;color:#6b4e00;border:1px solid #f2c230}
+@media (max-width:700px){#alarm{top:calc(52px + env(safe-area-inset-top));bottom:auto}#hud{left:8px;right:8px;width:auto;top:auto;bottom:calc(64px + env(safe-area-inset-bottom));max-height:48vh}}
 @media (max-width:600px){#strip .r{display:none}.tag{font-size:9.5px;padding:2px 5px 2px 3px}#step p{font-size:12.5px}}
 </style>
 </head>
@@ -62,7 +82,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:
 <div id="labels"></div>
 <div id="strip">
   <div><div class="t1">IMPAHLA</div><div class="t2">Contenedor-mezclador con dosificación por peso · Modelo 3D</div></div>
-  <div class="r">ESC. REAL (m) · REV. R2 · 11/12/2026<br>NO VÁLIDO PARA CONSTRUCCIÓN</div>
+  <div class="r">ESC. REAL (m) · REV. R3 · 12/12/2026<br>NO VÁLIDO PARA CONSTRUCCIÓN</div>
 </div>
 <div id="step" class="hidden">
   <div class="h"><span class="n" id="stN">1</span><span id="stT"></span></div>
@@ -75,12 +95,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:
     <button class="btn" id="stClose">✕</button>
   </div>
 </div>
+<div id="hud" class="hidden"><div class="hh">TABLERO PLC · SIMULACIÓN <button id="hudX">×</button></div><div id="hudCtl"></div><div id="hudVal"></div><div class="small">Tiempos acelerados según la velocidad elegida.</div></div>
+<div id="alarm" class="hidden"></div>
 <div id="hint">Arrastra para girar · pellizca para acercar · toca una parte para ver su ficha</div>
 <div id="bar">
   <button class="btn" data-s="sViews">Vistas</button>
   <button class="btn" id="bCycle">▶ Ciclo paso a paso</button>
-  <button class="btn" id="bRun">Animar todo</button>
+  <button class="btn" id="bRun">Modo automático</button>
   <button class="btn" id="bTour">Recorrido</button>
+  <button class="btn" id="bHud">Tablero PLC</button>
   <button class="btn" data-s="sParts">Partes</button>
   <button class="btn" id="bExp">Separar partes</button>
   <button class="btn" data-s="sLayers">Capas</button>
@@ -111,7 +134,8 @@ const D = {
   beltL: 16.0, beltA: 30, beltW: 0.60, beltZ: -1.20, beltTailY: 1.50,
   scaleW: 2.80,                   // báscula de piso (cotización)
   augerR: 0.30, augerPitch: 0.50,
-  bagSet: 100                     // meta de llenado por costal (supuesto, kg)
+  bagSet: 50,                     // lote por saco (filosofía de operación V3)
+  feedL: 1.40, feedY: 1.10, bagTop: 0.82, lowLevel: 0.12
 };
 D.Yt = D.Y0 + D.H; D.yOut = D.Y0 - D.coneH; D.walkY = D.Yt + 0.05;
 const X = D.L / 2, BAY = D.L / 3, CAP = Math.round(D.L * D.W * D.H);
@@ -392,6 +416,36 @@ STATIONS.forEach((cx, i) => {
   g.add(au); AUGERS.push(au); toLayer('interior', au);
 });
 
+/* ---------- 5b. Interior: chumaceras inferiores, sensores de nivel y tapa de inspección ---------- */
+let HATCH = null;
+{
+  const g = PARTS.contenedor.group;
+  STATIONS.forEach(cx => {   // puente inferior con chumacera guía de cada sinfín
+    const b = box(0.12, 0.14, D.W - 0.1, M.black, cx, D.Y0 + 0.08, 0); g.add(b); toLayer('interior', b);
+    const c = cylM(0.13, 0.16, M.white, cx, D.Y0 + 0.2, 0, 20); g.add(c); toLayer('interior', c);
+  });
+  // sensores
+  const s = part('sensores', 'Sensores_nivel');
+  const rx = BAY / 2 + 0.6, rz = -1.4;
+  s.add(boxB(0.26, 0.22, 0.26, BW, rx, D.walkY + 0.1, rz));                       // radar de nivel en techo
+  const horn = cylM(0.05, 0.3, M.white, rx, D.Yt - 0.12, rz, 16, { r2: 0.14 }); s.add(horn);
+  const beam = new THREE.Mesh(new THREE.ConeGeometry(1.4, D.H - 0.4, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0x9b59b6, transparent: true, opacity: 0.06, depthWrite: false, side: THREE.DoubleSide }));
+  beam.position.set(rx, D.Yt - 0.3 - (D.H - 0.4) / 2, rz); beam.raycast = () => {}; s.add(beam); toLayer('interior', beam);
+  STATIONS.forEach(cx => {   // sensor de tolva vacía (paleta) en cada tolva
+    const yy = D.yOut + 0.45, zz = -0.62;
+    s.add(boxB(0.16, 0.16, 0.12, BW, cx, yy - 0.08, zz - 0.08));
+    const pad = box(0.04, 0.02, 0.22, M.white, cx, yy, zz + 0.12); s.add(pad);
+  });
+  // tapa de inspección con interruptor de seguridad
+  const t = part('tapa', 'Tapa_inspeccion');
+  const hx = BAY / 2 + 1.0, hz = 1.3, hy = D.walkY + 0.11;
+  t.add(boxB(0.9, 0.12, 0.9, BW, hx, hy, hz));
+  HATCH = new THREE.Group(); HATCH.position.set(hx, hy + 0.12, hz - 0.45);
+  HATCH.add(box(0.86, 0.04, 0.86, M.white, 0, 0.02, 0.43)); HATCH.add(box(0.3, 0.05, 0.04, M.black, 0, 0.06, 0.8));
+  t.add(HATCH);
+  t.add(boxB(0.12, 0.12, 0.1, BW, hx + 0.52, hy, hz - 0.3));   // interruptor de límite
+}
+
 /* ---------- 6. Jets air sweep (6) + tubería de aire ---------- */
 const JETS = [];
 {
@@ -410,10 +464,13 @@ const JETS = [];
       if (side > 0) CUT.push(nz, v, hose);
       // soplo (sprite) dentro del recipiente y anillo exterior
       const puff = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), transparent: true, depthWrite: false, opacity: 0 }));
-      puff.position.set(cx, yJ - 0.1, zW - side * 0.6); puff.scale.set(0.1, 0.1, 1); puff.raycast = () => {}; ROOT.add(puff);
+      puff.position.set(cx, yJ - 0.1, zW - side * 0.7); puff.scale.set(0.1, 0.1, 1); puff.raycast = () => {}; ROOT.add(puff);
       const ring = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.115, 32), new THREE.MeshBasicMaterial({ color: 0x1f8fd0, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
       ring.position.set(cx, yJ, zW + side * 0.36); ring.raycast = () => {}; ROOT.add(ring);
-      JETS.push({ v, vMat, puff, ring, side, i });
+      const ni = cylM(0.035, 0.16, M.white, 0, 0, 0, 10); ni.rotation.x = Math.PI / 2 - side * 0.5; ni.position.set(cx, yJ - 0.03, zW - side * 0.09); g.add(ni); toLayer('interior', ni);
+      const num = textSprite(String(side < 0 ? i + 1 : i + 4), 0.34, { w: 500, color: '#1f6fae' }); num.position.set(cx, yJ + 0.32, zW + side * 0.3); g.add(num);
+      if (side > 0) CUT.push(ni);
+      JETS.push({ v, vMat, puff, ring, side, i, y0: yJ - 0.1 });
     });
   }
   // bajante al cabezal desde compresor
@@ -429,6 +486,7 @@ function puffTex() {
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128); puffTex.t = new THREE.CanvasTexture(c); return puffTex.t;
 }
 
+let BULTO = null, PED = null, TRAILER = null, PSI_SCR = null;
 /* ---------- 7. Compresor 15 hp + tanque pulmón ---------- */
 let FLYWHEEL;
 {
@@ -446,6 +504,12 @@ let FLYWHEEL;
   g.add(new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), M.white).translateX(cx + 0.05).translateY(1.7).translateZ(cz + 1.05));
   for (const a of [0, 2.1, 4.2]) g.add(boxB(0.05, 0.25, 0.05, M.black, cx + 0.05 + Math.cos(a) * 0.24, 0, cz + 1.05 + Math.sin(a) * 0.24));
   g.add(pipe([cx + 0.05, 1.2, cz + 1.05], [X + 2.0, 1.2, -1.35], 0.03));
+  // regulador y manómetro (60-80 PSI) + pantalla de presión
+  g.add(boxB(0.16, 0.2, 0.16, BW, X + 2.0, 1.1, -1.35 + 0.0));
+  { const mm = cylM(0.09, 0.04, M.white, 0, 0, 0, 20); mm.rotation.x = Math.PI / 2; mm.position.set(X + 2.0, 1.42, -1.27); g.add(mm); }
+  { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
+    const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.21), new THREE.MeshBasicMaterial({ map: tex })); sc.position.set(cx + 0.05, 1.45, cz + 1.36); g.add(sc);
+    g.add(boxB(0.48, 0.28, 0.04, BW, cx + 0.05, 1.31, cz + 1.33)); PSI_SCR = { c, tex, shown: -1 }; }
   // gabinete de sobreponer con interruptor
   g.add(boxB(0.06, 1.6, 0.06, M.white, cx + 0.9, 0, cz + 0.55));
   g.add(boxB(0.12, 0.45, 0.35, BW, cx + 0.84, 1.1, cz + 0.55));
@@ -469,54 +533,64 @@ let FLYWHEEL;
   g.add(pipe([x, 2.2, z0 + 1.0], [X, 2.8, z0 + 1.0], 0.025));
 }
 
-/* ---------- 9. Dosificadores (compuerta + tolva de llenado) ---------- */
-const GATES = [];
+/* ---------- 9. Dosificadores automatizados: compuerta + tornillo dosificador ---------- */
+const GATES = [], FEEDERS = [];
+const M_TUBE = new THREE.MeshStandardMaterial({ color: 0xbcd6e6, roughness: 0.3, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide });
 STATIONS.forEach((cx, i) => {
   const g = part('dosificador' + (i + 1), 'Dosificador_' + (i + 1));
   const y = D.yOut;
-  g.add(boxB(0.62, 0.2, 0.62, BW, cx, y - 0.2, 0));                 // cuerpo de compuerta
+  // compuerta de tolva (deslizante, actuador neumático)
+  g.add(boxB(0.62, 0.2, 0.62, BW, cx, y - 0.2, 0));
   const plate = box(0.5, 0.02, 0.5, M.white, cx, y - 0.1, 0); g.add(plate);
-  const cylB = cylM(0.06, 0.5, M.white, 0, 0, 0, 14); cylB.rotation.z = Math.PI / 2; cylB.position.set(cx + 0.58, y - 0.1, 0); g.add(cylB);
-  const rod = cylM(0.018, 0.5, M.white, 0, 0, 0, 8); rod.rotation.z = Math.PI / 2; rod.position.set(cx + 0.3, y - 0.1, 0); g.add(rod);
-  // tolva de llenado 1.00 m con tapa y boquilla
-  const tt = y - 0.2, tb = 1.12;
-  const T = [[cx - 0.5, tt, -0.5], [cx + 0.5, tt, -0.5], [cx + 0.5, tt, 0.5], [cx - 0.5, tt, 0.5]];
-  const B = [[cx - 0.13, tb, -0.13], [cx + 0.13, tb, -0.13], [cx + 0.13, tb, 0.13], [cx - 0.13, tb, 0.13]];
-  g.add(face([T[0], T[1], B[1], B[0]], [0, -0.3, -1]), face([T[3], T[2], B[2], B[3]], [0, -0.3, 1]), face([T[0], T[3], B[3], B[0]], [-1, -0.3, 0]), face([T[1], T[2], B[2], B[1]], [1, -0.3, 0]));
-  g.add(box(1.04, 0.03, 1.04, M.white, cx, tt + 0.015, 0)); // tapa/brida
-  g.add(cylM(0.1, 0.16, M.white, cx, tb - 0.08, 0, 18));       // boquilla de carga
+  const cylB = cylM(0.06, 0.5, M.white, 0, 0, 0, 14); cylB.rotation.z = Math.PI / 2; cylB.position.set(cx - 0.58, y - 0.1, 0); g.add(cylB);
+  const rod = cylM(0.018, 0.5, M.white, 0, 0, 0, 8); rod.rotation.z = Math.PI / 2; rod.position.set(cx - 0.3, y - 0.1, 0); g.add(rod);
+  // tornillo sin fin dosificador horizontal (tubo transparente en el modelo para ver el tornillo)
+  const yc = D.feedY, xs = cx - 0.3, xe = cx + D.feedL - 0.3, r = 0.16;
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(r, r, D.feedL, 24, 1, true), M_TUBE);
+  tube.rotation.z = Math.PI / 2; tube.position.set((xs + xe) / 2, yc, 0); tube.userData.keep = true; g.add(tube);
+  edges(tube, EDGE, 40);
+  for (const xx of [xs, xe]) { const cap = cylM(r + 0.02, 0.04, M.white, 0, 0, 0, 24); cap.rotation.z = Math.PI / 2; cap.position.set(xx, yc, 0); g.add(cap); }
+  g.add(boxB(0.36, y - 0.2 - (yc + r) + 0.02, 0.36, BW, cx, yc + r - 0.02, 0));        // garganta de entrada
+  const sc = new THREE.Group(); sc.position.set(xs + 0.03, yc, 0); sc.rotation.z = -Math.PI / 2; sc.userData.steel = true;
+  const { g: hg } = helixGeo(0.03, r - 0.02, 0.2, D.feedL - 0.06);
+  const hm = new THREE.Mesh(hg, M.white2); sc.add(hm);
+  sc.add(cylM(0.03, D.feedL - 0.06, M.white, 0, (D.feedL - 0.06) / 2, 0, 10));
+  g.add(sc);
+  // motorreductor del dosificador
+  g.add(boxB(0.24, 0.26, 0.26, BW, xs - 0.14, yc - 0.13, 0));
+  const fm = cylM(0.1, 0.3, M.white, 0, 0, 0, 20); fm.rotation.z = Math.PI / 2; fm.position.set(xs - 0.41, yc, 0); g.add(fm);
+  // boquilla de descarga al saco
+  g.add(cylM(0.1, yc - r - D.bagTop + 0.06, M.white, xe - 0.2, (yc - r + D.bagTop) / 2, 0, 18));
   GATES.push({ plate, rod, cx, open: 0 });
+  FEEDERS.push({ sc, xs, xe, yc, cx, sx: xe - 0.2 });
 });
 
-/* ---------- 10. Básculas de piso + costales ---------- */
+/* ---------- 10. Básculas de piso + sacos de 50 kg ---------- */
 const STN = [];
 STATIONS.forEach((cx, i) => {
   const g = part('bascula' + (i + 1), 'Bascula_' + (i + 1));
-  const w = D.scaleW;
-  g.add(boxB(w, 0.12, w, BW, cx, 0, 0));
-  // indicador digital en poste
-  const px = cx + w / 2 - 0.12, pz = w / 2 + 0.25;
+  const w = D.scaleW, sx = FEEDERS[i].sx, pcx = sx + 0.25;
+  g.add(boxB(w, 0.12, w, BW, pcx, 0, 0));
+  const px = pcx + w / 2 - 0.12, pz = w / 2 + 0.25;
   g.add(boxB(0.06, 1.15, 0.06, M.white, px, 0, pz));
   g.add(boxB(0.34, 0.24, 0.1, BW, px, 1.15, pz));
   const c = document.createElement('canvas'); c.width = 256; c.height = 128;
   const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.15), new THREE.MeshBasicMaterial({ map: tex }));
   scr.position.set(px, 1.27, pz + 0.052); g.add(scr);
-  // costal
-  const bag = new THREE.Group(); bag.position.set(cx, 0.12, 0);
-  const body = boxB(0.6, 0.88, 0.45, M.bag, 0, 0, 0); bag.add(body);
-  bag.add(box(0.62, 0.04, 0.47, M.bag, 0, 0.86, 0));
+  const bag = new THREE.Group(); bag.position.set(sx, 0.12, 0);
+  const body = boxB(0.5, D.bagTop - 0.16, 0.38, M.bag, 0, 0, 0); bag.add(body);
   bag.userData.keep = true; g.add(bag);
-  // contenido del costal
-  const cont = box(0.56, 1, 0.41, M.grey, 0, 0, 0, { edge: false }); cont.visible = false; bag.add(cont);
-  STN.push({ cx, bag, body, cont, tex, c, kg: 0, phase: 'wait', t: 0, shown: -1 });
+  const cont = box(0.46, 1, 0.34, M.grey, 0, 0, 0, { edge: false }); cont.visible = false; bag.add(cont);
+  STN.push({ cx, sx, bag, body, cont, tex, c, kg: 0, phase: 'idle', t: 0, shown: -1, msg: '' });
 });
+let LOTS = 0;
 function drawScale(s) {
-  const v = Math.round(s.kg * 10) / 10; if (v === s.shown) return; s.shown = v;
-  const g = s.c.getContext('2d'); g.fillStyle = '#151515'; g.fillRect(0, 0, 256, 128);
+  const v = Math.round(s.kg * 10) / 10, key = v + s.msg; if (key === s.shown) return; s.shown = key;
+  const g = s.c.getContext('2d'); g.fillStyle = s.msg ? '#5a1010' : '#151515'; g.fillRect(0, 0, 256, 128);
   g.fillStyle = '#f2f2ee'; g.font = '500 58px "Fira Sans", monospace'; g.textAlign = 'right'; g.textBaseline = 'middle';
-  g.fillText(v.toFixed(1), 200, 66); g.font = '300 26px "Fira Sans", sans-serif'; g.fillText('kg', 244, 76);
-  g.textAlign = 'left'; g.font = '300 20px "Fira Sans", sans-serif'; g.fillStyle = '#9b9b96'; g.fillText('META ' + D.bagSet, 12, 22);
+  g.fillText(v.toFixed(1), 200, 70); g.font = '300 26px "Fira Sans", sans-serif'; g.fillText('kg', 244, 80);
+  g.textAlign = 'left'; g.font = '400 20px "Fira Sans", sans-serif'; g.fillStyle = s.msg ? '#ff8a80' : '#9b9b96'; g.fillText(s.msg || ('LOTE ' + D.bagSet + ' kg'), 12, 22);
   s.tex.needsUpdate = true;
 }
 STN.forEach(drawScale);
@@ -596,13 +670,38 @@ let beltHead, beltTail, beltDir;
     }
     g.add(box(0.06, 0.06, 0.9, M.white, p.x, h * 0.45, D.beltZ));
   }
-  // tolva de recepción en piso
-  const r = part('tolva_recepcion', 'Tolva_recepcion');
-  const ty = 2.05, by = tailY + 0.12, cx = tailX + 0.35, cz = D.beltZ;
-  const T = [[cx - 0.75, ty, cz - 0.7], [cx + 0.75, ty, cz - 0.7], [cx + 0.75, ty, cz + 0.7], [cx - 0.75, ty, cz + 0.7]];
-  const B = [[cx - 0.4, by, cz - 0.34], [cx + 0.55, by, cz - 0.34], [cx + 0.55, by, cz + 0.34], [cx - 0.4, by, cz + 0.34]];
-  r.add(face([T[0], T[1], B[1], B[0]], [0, 0, -1]), face([T[3], T[2], B[2], B[3]], [0, 0, 1]), face([T[0], T[3], B[3], B[0]], [-1, 0, 0]), face([T[1], T[2], B[2], B[1]], [1, 0, 0]));
-  for (const [dx, dz] of [[-0.6, -0.55], [0.6, -0.55], [-0.6, 0.55], [0.6, 0.55]]) r.add(boxB(0.06, ty, 0.06, M.white, cx + dx, 0, cz + dz));
+  // zona de carga manual al pie de la banda (charola con costados, pedal y tapete de presencia)
+  const r = part('tolva_recepcion', 'Zona_carga_manual');
+  const lg = new THREE.Group(); lg.position.copy(beltTail); lg.rotation.z = a; r.add(lg);
+  for (const s of [-1, 1]) lg.add(box(2.4, 0.45, 0.04, M.white, 1.0, 0.38, s * (hw + 0.14)));
+  lg.add(box(0.04, 0.45, D.beltW + 0.32, M.white, -0.2, 0.38, 0));
+  const ox = tailX + 0.3, oz = D.beltZ - 1.0;
+  r.add(boxB(0.9, 0.02, 0.8, BW, ox, 0, oz));                               // tapete sensor de operador
+  r.add(boxB(0.3, 0.06, 0.25, BW, ox + 0.55, 0, oz + 0.2));                 // pedal de arranque
+  r.add(boxB(0.06, 1.2, 0.06, M.white, tailX + 1.4, 0, D.beltZ - 0.7));     // botonera
+  r.add(boxB(0.22, 0.3, 0.14, BW, tailX + 1.4, 1.2, D.beltZ - 0.7));
+  PED = { ox, oz };
+}
+
+/* ---------- 12b. Tráiler con bultos (referencia de descarga manual) ---------- */
+{
+  const g = part('trailer', 'Trailer_referencia');
+  const z = D.beltZ - 2.75, x0 = beltTail.x - 3.2, x1 = x0 + 12.2, deck = 1.25, w = 2.55;
+  g.add(boxB(x1 - x0, 0.14, w, BW, (x0 + x1) / 2, deck - 0.14, z));                   // plataforma
+  g.add(boxB(x1 - x0, 0.3, 0.22, M.black, (x0 + x1) / 2, deck - 0.44, z - 0.6));
+  g.add(boxB(x1 - x0, 0.3, 0.22, M.black, (x0 + x1) / 2, deck - 0.44, z + 0.6));
+  for (const xx of [x0 + 0.9, x0 + 2.2]) for (const s of [-1, 1]) {               // ejes traseros
+    const wh = cylM(0.5, 0.3, M.black, 0, 0, 0, 24); wh.rotation.x = Math.PI / 2; wh.position.set(xx, 0.5, z + s * 1.05); g.add(wh);
+  }
+  for (const s of [-1, 1]) g.add(boxB(0.1, deck - 0.44, 0.1, M.white, x1 - 2.5, 0, z + s * 0.9));   // patas de apoyo
+  // bultos de follaje seco
+  const bm = new THREE.MeshStandardMaterial({ color: 0xd9c79c, roughness: 1 });
+  for (let ix = 0; ix < 4; ix++) for (let iz = 0; iz < 2; iz++) for (let iy = 0; iy < 2; iy++) {
+    const b = boxB(1.0, 0.55, 0.9, bm, x0 + 0.7 + ix * 1.1, deck + iy * 0.56, z - 0.5 + iz * 1.0); b.userData.keep = true; g.add(b);
+  }
+  // bulto que el operador vacía en la banda (animado)
+  const bk = boxB(0.8, 0.45, 0.6, bm, 0, -0.225, 0); BULTO = new THREE.Group(); BULTO.add(bk); BULTO.visible = false; scene.add(BULTO);
+  TRAILER = { z, x0, deck };
 }
 
 /* ---------- 13. Personas (escala) ---------- */
@@ -616,7 +715,7 @@ function person(x, z, y = 0, ry = 0) {
   const hat = cylM(0.13, 0.08, M.white, 0, 1.71, 0, 16, { r2: 0.1 }); p.add(hat);
   ROOT.add(p); toLayer('personas', p); return p;
 }
-person(1.9, 2.4, 0, 0.6); person(beltTail.x - 0.9, 0.6, 0, 2.2); person(-BAY / 2, 2.2, D.walkY + 0.1, -0.6); person(X + 1.7, 1.4, 0, -1.6);
+person(X - 0.4, 3.0, 0, 0.6); person(PED.ox, PED.oz, 0, -2.6); person(-BAY / 2, 2.2, D.walkY + 0.1, -0.6); person(X + 1.7, 1.4, 0, -1.6);
 
 /* ---------- 14. Huella, ejes, niveles, origen ---------- */
 const ANNO = new THREE.Group(); ANNO.name = 'Anotaciones'; scene.add(ANNO); toLayer('cotas', ANNO);
@@ -688,22 +787,28 @@ const F = {
     r: [['Medidas modeladas', `${D.L.toFixed(2)} L × ${D.W.toFixed(2)} A × ${D.H.toFixed(2)} H m, largo según la proporción del dibujo`], ['Medidas en cotización', '6.00 L × 5.00 A × 6.00 H m · 180 m³'], ['Volumen geométrico modelado', `≈ ${CAP} m³`], ['Producto', 'Densidad 0.58 g/cm³'], ['Material', 'Placa 1/4" acero al carbón ASTM A-36, refuerzos de ángulo 2" × 2" × 1/4"'], ['Interior', 'Recubrimiento anticorrosivo'], ['Desplante', `+${D.Y0.toFixed(2)} m (supuesto)`]] },
   tolvas: { k: 'Descarga', t: 'Tolvas cónicas de descarga (3)', p: 'El fondo del recipiente se divide en tres tolvas que concentran el material por gravedad hacia una boca en cada una, sobre su dosificador.',
     r: [['Cantidad', `3, a cada ${BAY.toFixed(2)} m`], ['Boca superior', `${BAY.toFixed(2)} × ${D.W.toFixed(2)} m`], ['Boca inferior', `${D.outlet.toFixed(2)} × ${D.outlet.toFixed(2)} m (supuesto)`], ['Altura', `${D.coneH.toFixed(2)} m (supuesto)`]] },
-  mezclador: i => ({ k: 'Mezclado', t: `Mezclador ${i} · motor 20 hp + sinfín vertical`, p: 'El motor del techo hace girar un sinfín helicoidal vertical dentro del recipiente: sube el follaje del fondo y lo deja caer arriba. Así se homogeneiza la mezcla y se evita que el material se compacte.',
-    r: [['Motor', 'Con agitador, 20 hp'], ['Sinfín', `Helicoidal vertical, eje y chumaceras · Ø ${(D.augerR * 2).toFixed(2)} m, paso ${D.augerPitch.toFixed(2)} m, ≈ ${(D.H - 0.5).toFixed(1)} m de largo (supuesto)`], ['Posición', `Eje ${['1-2', '2-3', '3-4'][i - 1]}, al centro del ancho`], ['Mando', 'PLC']] }),
-  banda: { k: 'Carga', t: 'Banda de llenado', p: 'Sube el follaje desde la tolva de recepción en piso hasta la boca de carga del techo. Las tablillas en chevrón evitan que el material resbale en la pendiente.',
-    r: [['Longitud', '16.00 m'], ['Inclinación', '30°'], ['Elevación', '8.00 m (descarga sobre el techo)'], ['Proyección en planta', `${(D.beltL * Math.cos(D.beltA * RAD)).toFixed(2)} m`], ['Ancho de banda', `${D.beltW.toFixed(2)} m (supuesto)`]] },
-  tolva_recepcion: { k: 'Carga', t: 'Tolva de recepción', p: 'Punto donde se vacía el follaje (a mano o con cargador) para que la banda lo suba al recipiente.',
-    r: [['Boca', '1.50 × 1.40 m (supuesto)'], ['Altura de carga', '+2.05 m (supuesto)']] },
-  jets: { k: 'Flujo', t: 'Jets air sweep (6)', p: 'Boquillas laterales que inyectan pulsos de aire comprimido. El controlador secuencial las dispara una por una para romper puentes y bóvedas de material y que el follaje baje parejo a las tolvas.',
-    r: [['Cantidad', '6 boquillas, 3 por cada lado largo'], ['Válvula', 'Solenoide de pulso'], ['Control', 'Secuencial, disparo uno por uno'], ['Alimentación', 'Tubería y mangueras desde el compresor y tanque pulmón'], ['Altura', `+${(D.Y0 + 0.55).toFixed(2)} m (supuesto)`]] },
-  compresor: { k: 'Aire', t: 'Compresor 15 hp + tanque pulmón', p: 'Genera y almacena el aire comprimido que usan los jets air sweep y los actuadores de las compuertas.',
-    r: [['Potencia', '15 hp'], ['Incluye', 'Gabinete de sobreponer e interruptor termomagnético'], ['Tanque pulmón', 'Vertical Ø 0.60 m (supuesto)'], ['Huella', '≈ 2.0 × 1.8 m (supuesto)']] },
-  tablero: { k: 'Control', t: 'Tablero de control PLC', p: 'Desde aquí se programa y vigila el proceso: arranque de banda y mezcladores, secuencia de jets y dosificación por peso de cada báscula.',
-    r: [['Gabinetes PLC', '3, a prueba de goteo'], ['Interruptores', '2 gabinetes de sobreponer con termomagnéticos'], ['Canalización', 'Conduit pared delgada 1 1/2" y unicanal'], ['Cableado', 'Belden cal. 14 (comunicación), cal. 8 y 10 (fuerza)']] },
-  dosificador: i => ({ k: 'Dosificación', t: `Dosificador ${i}`, p: 'Compuerta bajo la tolva cónica. El PLC la abre, el material baja por la tolva de llenado y la boquilla al costal, y la cierra cuando la báscula llega a la meta.',
-    r: [['Compuerta', 'Deslizante con actuador (supuesto)'], ['Tolva de llenado', '1.00 m, con tapa y boquilla de carga'], ['Control', 'Montaje, alineación y pruebas con PLC'], ['Boca de tolva', `+${D.yOut.toFixed(2)} m (supuesto)`]] }),
-  bascula: i => ({ k: 'Pesaje', t: `Báscula ${i} + costal`, p: 'Pesa el costal mientras se llena y le avisa al PLC cuándo cerrar la compuerta. Al llegar a la meta, se retira el costal y se coloca uno vacío.',
-    r: [['Tipo', 'De piso, 4 celdas de carga + indicador digital'], ['Capacidad', '300 kg (cotización)'], ['Plataforma', `${D.scaleW.toFixed(2)} × ${D.scaleW.toFixed(2)} m (cotización)`], ['Meta por costal', `${D.bagSet} kg (supuesto)`]] }),
+  mezclador: i => ({ k: 'Mezclado', t: `Agitador ${i} · motor 20 hp + sinfín mezclador`, p: 'El motor del techo gira un sinfín vertical dentro del contenedor: sube el follaje del fondo y lo deja caer arriba para mezclarlo sin apelmazarlo. Arranca cuando el contenedor está lleno.',
+    r: [['Motor', 'Con agitador, 20 hp'], ['Velocidad', '20-30 RPM, lento; los tres en el mismo sentido (más rápido enreda el follaje)'], ['Tiempo de mezcla', '90 a 180 s, programable'], ['Limpieza', 'Reversa 30 s'], ['Presión de aire', 'Si el tanque baja de 70 PSI, pausa 10 s'], ['Seguridad', 'No arranca con la tapa de inspección abierta'], ['Sinfín', `Helicoidal vertical con chumacera superior y guía inferior · Ø ${(D.augerR * 2).toFixed(2)} m (supuesto)`]] }),
+  banda: { k: 'Carga', t: 'Banda de llenado 16 m', p: 'Lleva el follaje desde piso terminado hasta la cima del contenedor. Los tacos (cangilones) evitan que el follaje seco se regrese en la pendiente; arriba cae por gravedad dentro del contenedor.',
+    r: [['Longitud', '16.00 m'], ['Inclinación', '30° con tacos / cangilones'], ['Elevación', '8.00 m'], ['Arranque', 'Manual con pedal'], ['Seguridad', 'No arranca si el operador no está en posición'], ['Ancho de banda', `${D.beltW.toFixed(2)} m (supuesto)`]] },
+  tolva_recepcion: { k: 'Carga', t: 'Zona de carga manual', p: 'El operador abre cada bulto y vacía el follaje parejo sobre la banda; no se avienta el bulto entero porque se tapa la cima. La banda arranca con pedal y un tapete detecta que el operador está en posición.',
+    r: [['Charola', 'Costados de 0.45 m en los primeros 2.4 m de banda (supuesto)'], ['Mando', 'Pedal + botonera de arranque/paro'], ['Sensor', 'Operador en posición']] },
+  trailer: { k: 'Carga', t: 'Tráiler con bultos (referencia)', p: 'Los bultos de follaje seco llegan en tráiler y se descargan a mano junto a la banda. El tráiler es solo referencia de maniobra.',
+    r: [['Plataforma', '12.20 × 2.55 m, piso a +1.25 m (referencia)'], ['Bultos', '≈ 1.00 × 0.90 × 0.55 m (supuesto)']] },
+  jets: { k: 'Aire', t: 'Jets de aire por pulsos (6)', p: 'Inyectan aire en la parte baja del contenedor para levantar el follaje y que no se apelmace. Trabajan por pares mientras giran los agitadores.',
+    r: [['Secuencia', 'Par 1+4, luego 2+5, luego 3+6'], ['Pulso', '2 s ON, 4 s OFF'], ['Presión', '60-80 PSI con regulador (no 120 PSI)'], ['Limpieza', '5 pulsos'], ['Ubicación', '3 por cada lado largo, numerados 1-3 atrás y 4-6 al frente']] },
+  compresor: { k: 'Aire', t: 'Compresor 15 hp + tanque', p: 'Mantiene el tanque de aire para los jets y las compuertas. Si el tanque baja de 70 PSI los agitadores pausan 10 s para recuperar aire; si baja de 50 PSI hay alarma y paro. El paro de emergencia no apaga el compresor.',
+    r: [['Potencia', '15 hp'], ['Regulador', 'Línea de jets a 60-80 PSI'], ['Pantalla', 'Presión del tanque en tiempo real (simulada)'], ['Incluye', 'Gabinete de sobreponer e interruptor termomagnético']] },
+  tablero: { k: 'Control', t: 'Tablero de control PLC', p: 'Opera los tres modos: Manual (cada equipo por separado para carga y limpieza), Automático (mezcla + dosificación de 50 kg en ciclo continuo hasta vaciar) y Limpieza (agitadores en reversa 30 s + 5 pulsos de jets). Abre el botón "Tablero PLC" para probarlo.',
+    r: [['Paro de emergencia', 'Corta todo menos el compresor'], ['Alarmas', 'Presión < 50 PSI · Tolva vacía'], ['Gabinetes', '3 PLC a prueba de goteo + 2 de interruptores']] },
+  sensores: { k: 'Control', t: 'Sensores de nivel', p: 'Un radar en el techo mide el nivel del contenedor y una paleta en cada tolva detecta cuando se queda vacía: el PLC da la alarma TOLVA VACÍA y pausa ese dosificador.',
+    r: [['Radar', '1 en techo (supuesto)'], ['Tolva vacía', '1 paleta por tolva (supuesto)']] },
+  tapa: { k: 'Seguridad', t: 'Tapa de inspección', p: 'Acceso al interior desde la pasarela. Tiene interruptor de seguridad: con la tapa abierta los agitadores no arrancan.',
+    r: [['Medidas', '0.90 × 0.90 m (supuesto)'], ['Interlock', 'Bloquea agitadores']] },
+  dosificador: i => ({ k: 'Dosificación', t: `Dosificador automatizado ${i}`, p: 'Compuerta de tolva + tornillo sin fin dosificador + báscula. Al llegar a 50 kg el tornillo se detiene, la compuerta cierra, se libera el lote y empieza el siguiente.',
+    r: [['Lote', '50 kg exactos, sin sobre-dosificar (alimentación fina al final)'], ['Compuerta', 'Deslizante con actuador neumático'], ['Tornillo', `Horizontal Ø 0.32 m × ${D.feedL.toFixed(2)} m con motorreductor (supuesto)`], ['Seguridad', 'La compuerta no abre si el dosificador no está listo'], ['Alarma', 'TOLVA VACÍA: pausa ese dosificador']] }),
+  bascula: i => ({ k: 'Pesaje', t: `Báscula ${i} + saco de 50 kg`, p: 'Pesa el saco mientras el tornillo lo llena y le indica al PLC cuándo parar. Se calibra a 50 kg antes de cada turno.',
+    r: [['Tipo', 'De piso, 4 celdas de carga + indicador digital'], ['Capacidad', '300 kg (cotización)'], ['Plataforma', `${D.scaleW.toFixed(2)} × ${D.scaleW.toFixed(2)} m (cotización)`], ['Lote', `${D.bagSet} kg`], ['Calibración', 'A 50 kg antes de cada turno']] }),
   estructura: { k: 'Soporte', t: 'Estructura de soporte', p: 'Marco de acero que carga el recipiente lleno y deja libre el frente para colocar y retirar costales.',
     r: [['Perfil', 'IPR 6" × 4" de 17.7 kg/m'], ['Columnas', '8, en ejes 1 a 4 × A y B'], ['Incluye', 'Patas, refuerzos, base y arriostramiento'], ['Altura libre', `+${D.Y0.toFixed(2)} m al desplante (supuesto)`]] },
   pasarela: { k: 'Operación', t: 'Pasarela de operación', p: 'Plataforma sobre el techo para revisar y dar mantenimiento a los motores y a la boca de carga.',
@@ -730,14 +835,15 @@ function tag(id, txt, num, pos, near = 999, ref) {
 }
 const yT = D.walkY + 1.6;
 tag('banda', 'Banda de llenado', 1, [beltTail.x + 6.5, 6.0, D.beltZ]);
-tag('tolva_recepcion', 'Tolva de recepción', 2, [beltTail.x + 0.3, 2.5, D.beltZ]);
+tag('tolva_recepcion', 'Carga manual', 2, [beltTail.x + 0.6, 2.4, D.beltZ - 0.6]);
+tag('trailer', 'Tráiler', 2, [TRAILER.x0 + 6, TRAILER.deck + 1.6, TRAILER.z]);
 tag('contenedor', 'Recipiente ' + D.L.toFixed(1) + ' m', 3, [0, D.Y0 + 3.6, 2.6]);
 STATIONS.forEach((x, i) => tag('mezclador' + (i + 1), 'Mezclador ' + (i + 1), 4, [x, yT + (i % 2) * 0.7, 0], 22, [0, yT, 0]));
 tag('mezclador2', 'Mezcladores (3)', 4, [0, yT, 0], -22, [0, yT, 0]);
 tag('jets', 'Jets air sweep', 5, [-BAY / 2, D.Y0 + 0.75, 2.8]);
 tag('tolvas', 'Tolvas cónicas', 6, [1.0, D.Y0 - 0.5, 2.0]);
-STATIONS.forEach((x, i) => tag('dosificador' + (i + 1), 'Dosificador ' + (i + 1), 7, [x, D.yOut - 0.05, 0.6], 13, [0, 1, 0]));
-STATIONS.forEach((x, i) => tag('bascula' + (i + 1), 'Báscula ' + (i + 1), 8, [x, 0.7, 1.0], 13, [0, 1, 0]));
+STATIONS.forEach((x, i) => tag('dosificador' + (i + 1), 'Dosificador ' + (i + 1), 7, [x + 0.5, D.feedY + 0.35, 0.4], 13, [0, 1, 0]));
+STATIONS.forEach((x, i) => tag('bascula' + (i + 1), 'Báscula ' + (i + 1), 8, [FEEDERS[i].sx, 0.95, 0.6], 13, [0, 1, 0]));
 tag('dosificador1', 'Dosificadores', 7, [-2, D.yOut - 0.05, 0.6], -13, [0, 1, 0]);
 tag('bascula1', 'Básculas y costales', 8, [0, 0.9, 1.4], -13, [0, 1, 0]);
 tag('compresor', 'Compresor', 9, [X + 2.15, 2.1, -1.6]);
@@ -745,12 +851,14 @@ tag('tablero', 'Tablero PLC', 10, [X + 1.1, 2.55, 1.6]);
 tag('pasarela', 'Pasarela', 11, [2.4, D.walkY + 1.3, -2.9]);
 tag('escalera', 'Escalera marina', 12, [-X + 0.85, 5.2, 3.3]);
 tag('estructura', 'Estructura IPR', 13, [-X, 1.8, 2.5]);
+tag('sensores', 'Sensor de nivel', 14, [BAY / 2 + 0.6, D.walkY + 0.9, -1.4], 30);
+tag('tapa', 'Tapa de inspección', 15, [BAY / 2 + 1.0, D.walkY + 0.9, 1.3], 30);
 
 /* =====================================================================
    CAPAS
    ===================================================================== */
-const layerState = { rotulos: true, corte: false, material: true, interior: true, pasarela: true, banda: true, personas: true, cotas: true };
-const LAYER_UI = [['rotulos', 'Rótulos'], ['corte', 'Corte (ver interior)'], ['material', 'Material almacenado'], ['interior', 'Sinfines interiores'], ['pasarela', 'Pasarela y escalera'], ['banda', 'Banda de llenado'], ['personas', 'Personas'], ['cotas', 'Huella, ejes y niveles']];
+const layerState = { trailer: true, rotulos: true, corte: false, material: true, interior: true, pasarela: true, banda: true, personas: true, cotas: true };
+const LAYER_UI = [['rotulos', 'Rótulos'], ['corte', 'Corte (ver interior)'], ['material', 'Material almacenado'], ['interior', 'Sinfines interiores'], ['pasarela', 'Pasarela y escalera'], ['banda', 'Banda de llenado'], ['trailer', 'Tráiler y bultos'], ['personas', 'Personas'], ['cotas', 'Huella, ejes y niveles']];
 function applyLayers() {
   labelsEl.style.display = layerState.rotulos ? '' : 'none';
   CUT.forEach(o => o.visible = !layerState.corte);
@@ -760,6 +868,7 @@ function applyLayers() {
   PARTS.banda.group.visible = PARTS.tolva_recepcion.group.visible = layerState.banda;
   PB.p.visible = layerState.banda && RUN.belt;
   (LAYERS.personas || []).forEach(o => o.visible = layerState.personas);
+  PARTS.trailer.group.visible = layerState.trailer;
   ANNO.visible = layerState.cotas;
   document.querySelectorAll('#layerList .sw').forEach(s => s.classList.toggle('on', !!layerState[s.dataset.k]));
 }
@@ -778,6 +887,8 @@ const VIEWS = {
   interior: { t: 'Interior (corte)', p: [2, 9, 19], c: [0, 5.4, 0], cut: true },
   dosif: { t: 'Dosificación', p: [5.5, 3.4, 10.5], c: [-0.3, 1.2, 0] },
   pasarela: { t: 'Pasarela', p: [8, 14, 9], c: [0, D.walkY, 0] },
+  carga: { t: 'Carga desde tráiler', p: [beltTail.x - 7, 7, 1.5], c: [beltTail.x + 0.8, 1.2, -2.2] },
+  tablero: { t: 'Tablero y compresor', p: [X + 7, 3.6, 6], c: [X + 1.2, 1.3, 0] },
   planta: { t: 'Planta', p: [-7.5, 46, 0.01], c: [-7.5, 0, 0] }
 };
 document.getElementById('viewBtns').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<button class="btn" data-v="${k}">${v.t}</button>`).join('');
@@ -791,7 +902,7 @@ function flyTo(p, c, dur = 1.3) {
 function goView(k, dur) { const v = VIEWS[k]; if (v.cut !== undefined) setLayer('corte', v.cut); flyTo(v.p, v.c, dur); }
 const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
-const TOUR = [['todo', 6], ['banda', 6], ['axo', 6], ['interior', 7], ['dosif', 7], ['pasarela', 6], ['frente', 6]];
+const TOUR = [['todo', 6], ['carga', 6], ['banda', 6], ['axo', 6], ['interior', 7], ['dosif', 7], ['tablero', 6]];
 let tour = null;
 function startTour() { stopCycle(); tour = { i: 0, t: 0 }; goView(TOUR[0][0], 2); setRun(true); document.getElementById('bTour').classList.add('on'); }
 function stopTour() { if (!tour) return; tour = null; document.getElementById('bTour').classList.remove('on'); }
@@ -820,7 +931,8 @@ function select(id, fly_ = true) {
     if (id.startsWith('mezclador')) { c.set(STATIONS[+id.slice(-1) - 1], D.walkY + 0.7 + g.position.y, 0); dist = 6; if (dir.y < 0.5) { dir.y = 0.5; dir.normalize(); } }
     const cp = c.clone().addScaledVector(dir, dist);
     const inBox = new THREE.Box3(new THREE.Vector3(-D.L / 2 - 0.6, 0, -D.W / 2 - 0.6), new THREE.Vector3(D.L / 2 + 0.6, D.walkY + 1.5, D.W / 2 + 0.6));
-    if (inBox.containsPoint(cp)) { cp.y = D.walkY + 5; cp.z = Math.sign(cp.z || 1) * (D.W / 2 + 6); }
+    if (/^(dosificador|bascula|tolvas)/.test(id)) cp.copy(c).add(new THREE.Vector3(2.2, 1.4, 5.5));
+    else if (inBox.containsPoint(cp)) { cp.y = D.walkY + 5; cp.z = Math.sign(cp.z || 1) * (D.W / 2 + 6); }
     flyTo(cp.toArray(), c.toArray(), 1.1);
   }
 }
@@ -842,109 +954,264 @@ canvas.addEventListener('pointerup', e => {
 });
 
 /* =====================================================================
-   ANIMACIÓN DEL PROCESO
+   SIMULACIÓN DEL PROCESO · FILOSOFÍA DE OPERACIÓN V3
    ===================================================================== */
-const RUN = { belt: false, mix: false, jets: false, comp: false, dose: [false, false, false], auto: false };
-let jetClock = 0;
-function setRun(all) {
-  RUN.auto = all; RUN.belt = RUN.mix = RUN.jets = RUN.comp = all; RUN.dose = [all, all, all];
-  document.getElementById('bRun').classList.toggle('on', all);
-  document.getElementById('bRun').textContent = all ? 'Detener' : 'Animar todo';
-  applyLayers();
+const SIM = {
+  mode: 'reposo', speed: 3, phase: 'Reposo', estop: false, airFault: false, compFail: false,
+  psi: 95, compOn: false, pairT: 0, pair: -1, jetsWant: false, agitWant: 0, agitPause: 0, rpm: 25,
+  mixT: 120, mixClock: 0, cleanClock: 0, cleanPulses: 0, lastPair: -1,
+  beltWant: false, operador: true, tapa: false, loadT: 0,
+  man: { belt: false, agit: false, jets: false, gate: [false, false, false], feed: [false, false, false] },
+  out: { belt: false, agit: 0, jets: false, pairOn: -1, gate: [false, false, false], feed: [false, false, false] },
+  alarm: '', note: '', noteT: 0
+};
+const RUN = SIM.out; // compatibilidad con capas
+function setRun(all) { setMode(all ? 'auto' : 'reposo'); }
+function note(t) { SIM.note = t; SIM.noteT = 4; }
+function setMode(m) {
+  SIM.mode = m; SIM.mixClock = 0; SIM.cleanClock = 0; SIM.cleanPulses = 0;
+  SIM.man = { belt: false, agit: false, jets: false, gate: [false, false, false], feed: [false, false, false] };
+  if (m === 'auto' && level < 0.3) setLevel(0.78);
+  STN.forEach(s => { if (s.phase !== 'idle') { s.phase = 'idle'; s.kg = 0; s.t = 0; s.msg = ''; resetBag(s); } });
+  const b = document.getElementById('bRun'); b.classList.toggle('on', m === 'auto'); b.textContent = m === 'auto' ? 'Detener' : 'Modo automático';
+  hudBuild();
+}
+function resetBag(s) { s.bag.position.set(s.sx, 0.12, 0); s.bag.scale.set(1, 1, 1); s.cont.visible = false; }
+
+/* ---- lógica de control (PLC simulado) ---- */
+function plc(dt) {
+  const o = SIM.out, m = SIM.mode;
+  // compresor con histéresis; la falla simulada lo apaga
+  if (SIM.compFail) SIM.compOn = false; else if (SIM.psi < 95) SIM.compOn = true; else if (SIM.psi > 112) SIM.compOn = false;
+  // peticiones según el modo
+  let belt = false, agit = 0, jets = false, dose = [false, false, false], gate = [false, false, false], feed = [false, false, false];
+  SIM.phase = 'Reposo';
+  if (m === 'carga') { belt = true; SIM.phase = 'Carga manual'; }
+  if (m === 'auto') {
+    if (SIM.mixClock < SIM.mixT) { SIM.phase = 'Mezcla'; agit = 1; jets = true; if (SIM.agitPause <= 0 && !SIM.tapa && !SIM.estop && !SIM.airFault) SIM.mixClock += dt; }
+    else if (level > D.lowLevel + 0.005) { SIM.phase = 'Dosificación 50 kg'; agit = 1; jets = true; dose = [true, true, true]; }
+    else { SIM.phase = 'Contenedor vacío'; }
+  }
+  if (m === 'limpieza') {
+    SIM.phase = 'Limpieza'; SIM.cleanClock += dt;
+    if (SIM.cleanClock < 30) agit = -1;
+    if (SIM.cleanPulses < 5) jets = true;
+    if (SIM.cleanClock >= 30 && SIM.cleanPulses >= 5) { setMode('reposo'); note('Limpieza terminada: 30 s en reversa + 5 pulsos de jets.'); return; }
+  }
+  if (m === 'manual') {
+    SIM.phase = 'Manual'; belt = SIM.man.belt; agit = SIM.man.agit ? 1 : 0; jets = SIM.man.jets; gate = SIM.man.gate.slice(); feed = SIM.man.feed.slice();
+  }
+  if (m === 'paso') { belt = SIM.stepRun.belt; agit = SIM.stepRun.agit || 0; jets = !!SIM.stepRun.jets; dose = SIM.stepRun.dose ? [true, true, true] : dose; SIM.phase = SIM.stepRun.phase || ''; }
+  // seguridades
+  if (belt && !SIM.operador) { belt = false; SIM.blocked = 'Banda: el operador no está en posición'; } else SIM.blocked = '';
+  if (agit && SIM.tapa) { agit = 0; SIM.blocked = 'Agitadores: tapa de inspección abierta'; }
+  // presión: <70 pausa agitadores 10 s; <50 alarma y paro
+  if (SIM.psi < 50 && !SIM.airFault) { SIM.airFault = true; SIM.alarm = 'PRESIÓN < 50 PSI · ALARMA Y PARO'; }
+  if (agit && SIM.psi < 70 && SIM.agitPause <= 0 && !SIM.airFault) { SIM.agitPause = 10; note('Tanque bajo 70 PSI: agitadores en pausa 10 s para recuperar aire.'); }
+  if (SIM.agitPause > 0) { SIM.agitPause -= dt; agit = 0; }
+  if (SIM.estop || SIM.airFault) { belt = false; agit = 0; jets = false; dose = [false, false, false]; gate = [false, false, false]; feed = [false, false, false]; }
+  o.belt = belt; o.agit = agit; o.jets = jets; o.dose = dose; o.mgate = gate; o.mfeed = feed;
+  // jets por pares: 1+4, luego 2+5, luego 3+6 · 2 s ON, 4 s OFF
+  if (jets) {
+    SIM.pairT += dt; const p = Math.floor(SIM.pairT / 2) % 3; o.pairOn = p; o.pairPh = (SIM.pairT % 2) / 2;
+    if (p !== SIM.lastPair) { SIM.lastPair = p; if (SIM.mode === 'limpieza') SIM.cleanPulses++; }
+  } else { o.pairOn = -1; SIM.lastPair = -1; }
+  // aire: el compresor llena, los jets consumen
+  SIM.psi += dt * ((SIM.compOn ? 4.2 : 0) - (o.pairOn >= 0 ? 2.8 : 0) - (SIM.compFail ? 1.5 : 0));
+  SIM.psi = Math.max(0, Math.min(120, SIM.psi));
+  if (SIM.noteT > 0) SIM.noteT -= dt;
 }
 
-function updateBelt(dt, T) {
-  const sp = 0.9; // m/s
-  CLEATS.forEach(c => { c.userData.u = (c.userData.u + (RUN.belt ? sp * dt / D.beltL : 0)) % 1; c.position.x = c.userData.u * D.beltL; });
-  PB.p.visible = RUN.belt && layerState.banda;
+/* ---- visuales ---- */
+function updateBelt(dt) {
+  const on = RUN.belt, sp = 0.9;
+  CLEATS.forEach(c => { c.userData.u = (c.userData.u + (on ? sp * dt / D.beltL : 0)) % 1; c.position.x = c.userData.u * D.beltL; });
+  if (on) setLevel(level + dt * 0.004);
+  // operador vacía bultos desde el tráiler
+  SIM.loadT = on ? SIM.loadT + dt : 0;
+  if (BULTO) {
+    BULTO.visible = on && layerState.personas;
+    if (BULTO.visible) {
+      const f = (SIM.loadT % 5) / 5;
+      const A = new THREE.Vector3(TRAILER.x0 + 2.9, TRAILER.deck + 0.9, TRAILER.z + 0.2), B = new THREE.Vector3(PED.ox, 1.45, PED.oz + 0.2), C = new THREE.Vector3(beltTail.x + 0.9, 2.15, D.beltZ);
+      if (f < 0.4) BULTO.position.lerpVectors(A, B, f / 0.4); else if (f < 0.7) BULTO.position.lerpVectors(B, C, (f - 0.4) / 0.3); else BULTO.position.copy(C);
+      BULTO.rotation.z = f < 0.7 ? 0 : -Math.min(1, (f - 0.7) / 0.15) * 1.6;
+      BULTO.scale.setScalar(f > 0.85 ? Math.max(0.01, 1 - (f - 0.85) / 0.15) : 1);
+    }
+  }
+  PB.p.visible = on && layerState.banda;
   if (!PB.p.visible) return;
   const ltop = levelTop(), a = PB.arr;
   PB.seeds.forEach((s, i) => {
     s.u += sp * dt / (D.beltL + 4); if (s.u > 1) { s.u -= 1; s.r = Math.random(); s.q = Math.random(); }
-    const along = s.u * (D.beltL + 4);
-    let p;
-    if (along <= D.beltL) {
-      p = beltTail.clone().addScaledVector(beltDir, along); p.y += 0.27 + s.q * 0.08; p.z += (s.r - 0.5) * D.beltW * 0.8;
-    } else { // caída a la boca y dentro del recipiente
-      const t = (along - D.beltL) / sp;
-      p = beltHead.clone(); p.x += 0.6 * t + 0.05; p.y += 0.15 - 4.9 * t * t; p.z += (s.r - 0.5) * 0.4;
-      if (p.y < ltop) p.y = -50;
-    }
+    const along = s.u * (D.beltL + 4); let p;
+    if (along <= D.beltL) { p = beltTail.clone().addScaledVector(beltDir, along + 0.6); p.y += 0.27 + s.q * 0.08; p.z += (s.r - 0.5) * D.beltW * 0.8; if (along > D.beltL - 0.6) p.y = -50; }
+    else { const t = (along - D.beltL) / sp; p = beltHead.clone(); p.x += 0.6 * t + 0.05; p.y += 0.15 - 4.9 * t * t; p.z += (s.r - 0.5) * 0.4; if (p.y < ltop) p.y = -50; }
     a[i * 3] = p.x; a[i * 3 + 1] = p.y; a[i * 3 + 2] = p.z;
   });
   PB.p.geometry.attributes.position.needsUpdate = true;
 }
 function updateMix(dt) {
-  const w = RUN.mix ? 2.4 : 0; // rad/s
+  const w = RUN.agit * SIM.rpm * Math.PI * 2 / 60; // 20-30 RPM, mismo sentido
   AUGERS.forEach(a => a.rotation.y -= w * dt); SPINNERS.forEach(s => s.rotation.y -= w * dt);
   const ltop = levelTop(), y0 = D.Y0 + 0.25;
   PM.forEach((P, k) => {
-    P.p.visible = RUN.mix && layerState.interior && layerState.corte;
+    P.p.visible = RUN.agit !== 0 && layerState.interior && layerState.corte && explode < 0.05;
     if (!P.p.visible) return;
-    const cx = STATIONS[k], a = P.arr;
+    const cx = STATIONS[k], a = P.arr, dir = RUN.agit;
     P.seeds.forEach((s, i) => {
-      s.u += dt * 0.16; if (s.u > 1) { s.u -= 1; s.r = Math.random(); s.q = Math.random(); }
+      s.u += dt * 0.12 * dir; if (s.u > 1) { s.u -= 1; s.r = Math.random(); s.q = Math.random(); } if (s.u < 0) s.u += 1;
       let x, y, z;
       if (s.u < 0.72) { const f = s.u / 0.72, ang = f * 14 + s.q * 6.28 + AUGERS[k].rotation.y; const r = D.augerR * (0.55 + 0.4 * s.r); x = cx + Math.cos(ang) * r; z = Math.sin(ang) * r; y = y0 + f * (ltop + 0.2 - y0); }
       else { const f = (s.u - 0.72) / 0.28, ang = s.q * 6.28, r = D.augerR + f * (0.5 + s.r * 0.6); x = cx + Math.cos(ang) * r; z = Math.sin(ang) * r * 1.6; y = ltop + 0.2 + 0.25 * Math.sin(f * Math.PI) - f * 0.6; }
+      if (y > ltop + 0.6) y = ltop + 0.6;
       a[i * 3] = x; a[i * 3 + 1] = y; a[i * 3 + 2] = z;
     });
     P.p.geometry.attributes.position.needsUpdate = true;
   });
 }
 function updateJets(dt) {
-  if (RUN.jets) jetClock += dt;
-  const period = 0.55, active = RUN.jets ? Math.floor(jetClock / period) % JETS.length : -1, ph = (jetClock % period) / period;
-  const order = [0, 3, 1, 4, 2, 5]; // L1, R1, L2, R2, L3, R3 (uno por uno)
-  JETS.forEach((j, idx) => {
-    const on = RUN.jets && order[active] === idx;
+  const p = RUN.pairOn, ph = RUN.pairPh || 0;
+  JETS.forEach(j => {
+    const on = p >= 0 && j.i === p;
     j.vMat.color.setHex(on ? 0x7fe0ff : 0xc0392b); j.vMat.emissive.setHex(on ? 0x2aa8d8 : 0x000000);
-    j.puff.material.opacity = on ? 0.9 * (1 - ph) : 0;
-    const s = on ? 0.3 + ph * 1.6 : 0.1; j.puff.scale.set(s, s, 1);
+    j.puff.material.opacity = on ? 0.85 * (1 - ph * 0.6) : 0;
+    const s = on ? 0.5 + ph * 1.8 : 0.1; j.puff.scale.set(s, s, 1); j.puff.position.y = j.y0 + (on ? ph * 0.9 : 0);
     j.ring.material.opacity = on ? 0.7 * (1 - ph) : 0; const rs = on ? 1 + ph * 2.2 : 1; j.ring.scale.set(rs, rs, 1);
   });
-  if (FLYWHEEL && RUN.comp) FLYWHEEL.rotation.z -= dt * 18;
+  if (FLYWHEEL && SIM.compOn) FLYWHEEL.rotation.z -= dt * 18;
+  drawPsi();
 }
 function updateDose(dt) {
+  const o = RUN, auto = SIM.mode !== 'manual';
   STN.forEach((s, k) => {
-    const G = GATES[k], want = RUN.dose[k];
-    s.t += dt;
-    if (s.phase === 'wait' && want && s.t > 0.6 + k * 0.5) { s.phase = 'fill'; s.t = 0; }
-    if (s.phase === 'fill') { s.kg = Math.min(D.bagSet, s.kg + dt * 22); if (s.kg >= D.bagSet) { s.phase = 'full'; s.t = 0; } if (!want) { s.phase = 'wait'; s.t = 0; } setLevel(level - dt * 0.0015); }
-    if (s.phase === 'full' && s.t > 1.2 && want) { s.phase = 'remove'; s.t = 0; }
-    if (s.phase === 'remove') { const f = Math.min(1, s.t / 1.6); s.bag.position.z = f * 2.2; s.bag.children.forEach(o => o.material && (o.material.opacity = 1)); s.kg = D.bagSet * (1 - Math.min(1, f * 3)); if (f >= 1) { s.phase = 'new'; s.t = 0; s.kg = 0; } }
-    if (s.phase === 'new') { const f = Math.min(1, s.t / 0.8); s.bag.position.z = 0; s.bag.position.y = 0.12 + (1 - f) * 0.6; s.bag.scale.set(1, 0.4 + 0.6 * f, 1); if (f >= 1) { s.phase = 'wait'; s.t = 0; s.bag.position.y = 0.12; } }
-    // compuerta
-    const tgt = s.phase === 'fill' ? 1 : 0; G.open += (tgt - G.open) * Math.min(1, dt * 6);
-    G.plate.position.x = G.cx + G.open * 0.45; G.rod.position.x = G.cx + 0.3 + G.open * 0.45;
-    // contenido del costal
-    const f = s.kg / D.bagSet; s.cont.visible = f > 0.01 && s.phase !== 'new'; s.cont.scale.y = Math.max(0.01, 0.82 * f); s.cont.position.y = 0.02 + 0.41 * f;
-    if (s.phase === 'wait' || s.phase === 'new') s.cont.visible = false;
+    const G = GATES[k], FD = FEEDERS[k];
+    const empty = level <= D.lowLevel + 0.002;
+    s.t += dt; let gateOpen = false, screw = false;
+    if (auto) {
+      if (s.phase === 'idle') { s.msg = ''; if (o.dose[k]) { if (empty) { s.msg = 'TOLVA VACÍA'; } else if (s.t > 0.4 + k * 0.7) { s.phase = 'abre'; s.t = 0; } } }
+      if (s.phase === 'abre') { gateOpen = true; if (s.t > 0.6) { s.phase = 'dosifica'; s.t = 0; } }
+      if (s.phase === 'dosifica') {
+        gateOpen = true; screw = true;
+        if (!o.dose[k]) { s.phase = 'idle'; s.t = 0; }
+        else if (empty) { s.msg = 'TOLVA VACÍA'; screw = false; }
+        else { s.msg = ''; const rate = s.kg < D.bagSet - 5 ? 4.5 : 1.2; s.kg = Math.min(D.bagSet, s.kg + rate * dt); setLevel(level - rate * dt * 0.00022); if (s.kg >= D.bagSet) { s.phase = 'cierra'; s.t = 0; } }
+      }
+      if (s.phase === 'cierra') { if (s.t > 0.6) { s.phase = 'libera'; s.t = 0; LOTS++; } }
+      if (s.phase === 'libera') { const f = Math.min(1, s.t / 1.4); s.bag.position.z = f * 2.2; if (f >= 1) { s.phase = 'nuevo'; s.t = 0; s.kg = 0; } }
+      if (s.phase === 'nuevo') { const f = Math.min(1, s.t / 0.7); s.bag.position.set(s.sx, 0.12 + (1 - f) * 0.5, 0); s.bag.scale.set(1, 0.4 + 0.6 * f, 1); if (f >= 1) { s.phase = 'idle'; s.t = 0; s.bag.position.y = 0.12; } }
+    } else { // manual: compuerta solo abre si el dosificador está listo (en marcha)
+      const feedOn = o.mfeed[k]; if (o.mgate[k] && !feedOn) { SIM.blocked = `Compuerta ${k + 1}: el dosificador no está listo`; }
+      gateOpen = o.mgate[k] && feedOn; screw = feedOn;
+      if (gateOpen && screw && s.kg < D.bagSet && !empty) { const rate = s.kg < D.bagSet - 5 ? 4.5 : 1.2; s.kg = Math.min(D.bagSet, s.kg + rate * dt); setLevel(level - rate * dt * 0.00022); }
+      if (s.kg >= D.bagSet) { screw = false; gateOpen = false; s.msg = 'LOTE LISTO'; } else s.msg = empty && gateOpen ? 'TOLVA VACÍA' : '';
+      s.phase = gateOpen ? 'dosifica' : 'idle';
+    }
+    s.screw = screw;
+    G.open += ((gateOpen ? 1 : 0) - G.open) * Math.min(1, dt * 6);
+    G.plate.position.x = G.cx - G.open * 0.45; G.rod.position.x = G.cx - 0.3 - G.open * 0.45;
+    if (screw) FD.sc.rotation.y += dt * 9;
+    const f = s.kg / D.bagSet; s.cont.visible = f > 0.01 && s.phase !== 'nuevo'; s.cont.scale.y = Math.max(0.01, (D.bagTop - 0.2) * f); s.cont.position.y = 0.02 + (D.bagTop - 0.2) * f / 2;
     drawScale(s);
-    // chorro
-    const P = PD[k]; P.p.visible = G.open > 0.3;
+    // flujo: compuerta -> tornillo -> boquilla -> saco
+    const P = PD[k]; P.p.visible = screw && G.open > 0.3 && !empty;
     if (P.p.visible) {
-      const a = P.arr, top = D.yOut - 0.1, bot = 0.12 + 0.88 * Math.max(0.15, f) - 0.05;
+      const a = P.arr, bot = 0.12 + (D.bagTop - 0.2) * Math.max(0.1, f);
       P.seeds.forEach((sd, i) => {
-        sd.u = (sd.u + dt * 1.6) % 1; const y = top - sd.u * (top - bot);
-        const spread = y > 1.12 ? 0.35 * (y - 1.12) / (top - 1.12) + 0.06 : 0.06;
-        a[i * 3] = G.cx + (sd.r - 0.5) * spread; a[i * 3 + 1] = y; a[i * 3 + 2] = (sd.q - 0.5) * spread;
+        sd.u = (sd.u + dt * 0.7) % 1; let x, y, z = (sd.q - 0.5) * 0.18;
+        const L1 = 0.2, L2 = 0.65;
+        if (sd.u < L1) { x = FD.cx + (sd.r - 0.5) * 0.25; y = D.yOut - 0.1 - (sd.u / L1) * (D.yOut - 0.1 - FD.yc); }
+        else if (sd.u < L2) { const t = (sd.u - L1) / (L2 - L1); x = FD.cx + t * (FD.sx - FD.cx); y = FD.yc - 0.05 + Math.sin(t * 30 + sd.r * 6) * 0.04; }
+        else { const t = (sd.u - L2) / (1 - L2); x = FD.sx + (sd.r - 0.5) * 0.08; y = FD.yc - 0.16 - t * (FD.yc - 0.16 - bot); z *= 0.5; }
+        a[i * 3] = x; a[i * 3 + 1] = y; a[i * 3 + 2] = z;
       });
       P.p.geometry.attributes.position.needsUpdate = true;
     }
   });
+  // tapa de inspección
+  if (HATCH) HATCH.rotation.x += ((SIM.tapa ? -1.3 : 0) - HATCH.rotation.x) * Math.min(1, dt * 5);
+}
+
+/* ---- pantalla de presión en el compresor ---- */
+function drawPsi() {
+  if (!PSI_SCR) return; const v = Math.round(SIM.psi); if (v === PSI_SCR.shown) return; PSI_SCR.shown = v;
+  const g = PSI_SCR.c.getContext('2d'); g.fillStyle = v < 70 ? '#5a1010' : '#151515'; g.fillRect(0, 0, 256, 128);
+  g.fillStyle = '#f2f2ee'; g.font = '500 60px "Fira Sans", monospace'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(v, 170, 72);
+  g.font = '300 26px "Fira Sans", sans-serif'; g.fillText('PSI', 240, 80); g.textAlign = 'left'; g.font = '400 20px "Fira Sans", sans-serif'; g.fillStyle = '#9b9b96'; g.fillText('TANQUE · REG 60-80', 10, 22);
+  PSI_SCR.tex.needsUpdate = true;
 }
 
 /* =====================================================================
-   CICLO PASO A PASO
+   TABLERO PLC (HUD)
+   ===================================================================== */
+const hud = document.getElementById('hud');
+function sw(k, on, label, dis) { return `<button class="hb${on ? ' on' : ''}" data-k="${k}"${dis ? ' disabled' : ''}>${label}</button>`; }
+function hudBuild() {
+  const m = SIM.mode, man = SIM.man;
+  document.getElementById('hudCtl').innerHTML = `
+    <div class="hr"><span>Modo</span><div>${sw('m:reposo', m === 'reposo', 'Reposo')}${sw('m:auto', m === 'auto', 'Automático')}${sw('m:manual', m === 'manual', 'Manual')}${sw('m:limpieza', m === 'limpieza', 'Limpieza')}</div></div>
+    <div class="hr"><span>Velocidad</span><div>${[1, 3, 10].map(v => sw('v:' + v, SIM.speed === v, '×' + v)).join('')}</div></div>
+    ${m === 'auto' ? `<div class="hr"><span>Mezcla</span><div><input type="range" id="mixT" min="90" max="180" step="10" value="${SIM.mixT}"> <b id="mixTv">${SIM.mixT} s</b></div></div>` : ''}
+    ${m === 'manual' ? `<div class="hr"><span>Equipos</span><div>${sw('man:belt', man.belt, 'Banda (pedal)')}${sw('man:agit', man.agit, 'Agitadores')}${sw('man:jets', man.jets, 'Jets')}</div></div>
+      <div class="hr"><span>Dosificador</span><div>${[0, 1, 2].map(i => sw('feed:' + i, man.feed[i], 'D' + (i + 1))).join('')}</div></div>
+      <div class="hr"><span>Compuerta</span><div>${[0, 1, 2].map(i => sw('gate:' + i, man.gate[i], 'C' + (i + 1))).join('')}${sw('newbag', false, 'Nuevo saco')}</div></div>
+      <div class="hr"><span>Carga</span><div>${sw('cargar', false, 'Cargar desde tráiler')}</div></div>` : ''}
+    <div class="hr"><span>Seguridad</span><div>${sw('operador', SIM.operador, 'Operador en posición')}${sw('tapa', SIM.tapa, 'Tapa abierta')}</div></div>
+    <div class="hr"><span>Simular</span><div>${sw('baja', false, 'Baja presión')}${sw('falla', SIM.compFail, 'Falla compresor')}${sw('estop', SIM.estop, 'Paro de emergencia')}${sw('reset', false, 'Restablecer')}</div></div>`;
+  hud.querySelectorAll('.hb').forEach(b => b.onclick = () => hudAct(b.dataset.k));
+  const r = document.getElementById('mixT'); if (r) r.oninput = () => { SIM.mixT = +r.value; document.getElementById('mixTv').textContent = r.value + ' s'; };
+}
+function hudAct(k) {
+  stopTour(); if (cyc) stopCycle(); setExplode(false);
+  const [a, b] = k.split(':');
+  if (a === 'm') setMode(b);
+  else if (a === 'v') SIM.speed = +b;
+  else if (a === 'man') SIM.man[b] = !SIM.man[b];
+  else if (a === 'feed') SIM.man.feed[+b] = !SIM.man.feed[+b];
+  else if (a === 'gate') { if (!SIM.man.feed[+b] && !SIM.man.gate[+b]) note(`No abre compuerta ${+b + 1}: el dosificador ${+b + 1} no está listo.`); SIM.man.gate[+b] = !SIM.man.gate[+b]; }
+  else if (a === 'newbag') STN.forEach(s => { if (s.kg >= D.bagSet) { LOTS++; s.kg = 0; s.msg = ''; resetBag(s); } });
+  else if (a === 'cargar') { setMode('carga'); setLayer('corte', true); goView('carga'); }
+  else if (a === 'operador') SIM.operador = !SIM.operador;
+  else if (a === 'tapa') SIM.tapa = !SIM.tapa;
+  else if (a === 'baja') { SIM.psi = 66; }
+  else if (a === 'falla') SIM.compFail = !SIM.compFail;
+  else if (a === 'estop') { SIM.estop = true; SIM.alarm = 'PARO DE EMERGENCIA · TODO DETENIDO EXCEPTO COMPRESOR'; }
+  else if (a === 'reset') { SIM.estop = false; SIM.airFault = false; SIM.compFail = false; SIM.alarm = ''; if (SIM.psi < 70) SIM.psi = 80; }
+  if (SIM.mode === 'manual' || a !== 'm') applyLayers();
+  hudBuild();
+}
+let hudT = 0;
+function hudUpdate(dt) {
+  hudT -= dt; if (hudT > 0) return; hudT = 0.2;
+  const o = RUN, agTxt = o.agit === 0 ? (SIM.agitPause > 0 ? `PAUSA ${Math.ceil(SIM.agitPause)} s (aire)` : 'Detenidos') : `${SIM.rpm} RPM · ${o.agit > 0 ? 'mezcla' : 'reversa'}`;
+  const pairTxt = o.pairOn >= 0 ? `Par ${o.pairOn + 1}+${o.pairOn + 4} ON` : 'Apagados';
+  const ds = STN.map((s, i) => `<div class="dd"><b>D${i + 1}</b><span>${s.msg || ({ idle: 'Espera', abre: 'Abre compuerta', dosifica: 'Dosificando', cierra: 'Cierra compuerta', libera: 'Libera lote', nuevo: 'Saco nuevo' })[s.phase] || s.phase}</span><i>${s.kg.toFixed(1)} kg</i></div>`).join('');
+  document.getElementById('hudVal').innerHTML = `
+    <div class="kv"><span>Fase</span><b>${SIM.phase}${SIM.mode === 'auto' && SIM.phase === 'Mezcla' ? ` · ${Math.floor(SIM.mixClock)}/${SIM.mixT} s` : ''}</b></div>
+    <div class="kv"><span>Tanque</span><b class="${SIM.psi < 70 ? 'bad' : ''}">${SIM.psi.toFixed(0)} PSI ${SIM.compOn ? '· compresor ON' : ''}</b></div>
+    <div class="psi"><i style="width:${Math.min(100, SIM.psi / 1.2)}%"></i><u style="left:${50 / 1.2}%"></u><u style="left:${70 / 1.2}%"></u></div>
+    <div class="kv"><span>Línea jets</span><b>${Math.min(70, SIM.psi).toFixed(0)} PSI (regulado 60-80)</b></div>
+    <div class="kv"><span>Agitadores</span><b>${agTxt}</b></div>
+    <div class="kv"><span>Jets (2 s ON / 4 s OFF)</span><b>${pairTxt}</b></div>
+    <div class="kv"><span>Nivel</span><b>${Math.round(level * 100)} %</b></div>
+    <div class="kv"><span>Banda</span><b>${o.belt ? 'En marcha' : 'Detenida'}</b></div>
+    ${ds}<div class="kv"><span>Lotes de 50 kg</span><b>${LOTS}</b></div>`;
+  const al = document.getElementById('alarm');
+  const msg = SIM.alarm || (SIM.blocked ? 'BLOQUEO: ' + SIM.blocked : '') || (SIM.noteT > 0 ? SIM.note : '') || (STN.some(s => s.msg === 'TOLVA VACÍA') ? 'TOLVA VACÍA: dosificador en pausa' : '');
+  al.textContent = msg; al.className = msg ? (SIM.alarm || msg.startsWith('TOLVA') ? 'bad' : 'warn') : 'hidden';
+}
+document.getElementById('bHud').onclick = () => { const on = hud.classList.toggle('hidden'); document.getElementById('bHud').classList.toggle('on', !on); if (!on) hudBuild(); };
+document.getElementById('hudX').onclick = () => { hud.classList.add('hidden'); document.getElementById('bHud').classList.remove('on'); };
+
+/* =====================================================================
+   SECUENCIA PASO A PASO (V3)
    ===================================================================== */
 const STEPS = [
-  { hl: ['banda', 'tolva_recepcion'], t: 'Recepción y carga', d: 'El follaje se vacía en la tolva de recepción y la banda de 16 m a 30° lo sube 8 m hasta la boca del techo. El recipiente se va llenando.', v: 'banda', run: { belt: 1 }, cut: true, dur: 9, after: 'interior' },
-  { hl: ['mezclador1', 'mezclador2', 'mezclador3'], t: 'Almacenamiento y mezclado', d: 'Los tres motores de 20 hp giran los sinfines verticales: suben el material del fondo y lo dejan caer arriba para homogeneizar la mezcla y evitar que se compacte.', v: 'interior', run: { mix: 1 }, cut: true, dur: 9 },
-  { hl: ['jets', 'compresor'], t: 'Air sweep secuencial', d: 'El compresor de 15 hp alimenta seis jets laterales. El controlador los dispara uno por uno para romper puentes de material y que baje parejo a las tolvas cónicas.', v: 'interior', run: { mix: 1, jets: 1, comp: 1 }, cut: true, dur: 9, cam: { p: [3, 5, 12], c: [0, 3.2, 0] } },
-  { hl: ['dosificador1', 'dosificador2', 'dosificador3', 'bascula1', 'bascula2', 'bascula3'], t: 'Dosificación por peso', d: 'El PLC abre cada compuerta; el material baja por la tolva de llenado y la boquilla al costal. La báscula pesa en tiempo real y la compuerta cierra al llegar a la meta.', v: 'dosif', run: { mix: 1, dose: 1, jets: 1, comp: 1 }, cut: false, dur: 12 },
-  { hl: ['bascula1', 'bascula2', 'bascula3'], t: 'Retiro y nuevo costal', d: 'Con la meta alcanzada se retira el costal lleno por el frente libre y se coloca uno vacío. El ciclo se repite mientras la banda mantiene el nivel del recipiente.', v: 'frente', run: { belt: 1, mix: 1, dose: 1, jets: 1, comp: 1 }, cut: false, dur: 10, cam: { p: [7, 4, 14], c: [-1.5, 2, 0] } },
-  { hl: ['tablero'], t: 'Operación continua', d: 'Todo el sistema trabajando: carga, mezclado, air sweep y dosificación en las tres estaciones al mismo tiempo, controlado desde el tablero PLC.', v: 'axo', run: { belt: 1, mix: 1, dose: 1, jets: 1, comp: 1 }, cut: false, dur: 10 }
+  { hl: ['trailer', 'tolva_recepcion'], t: 'Descarga manual del tráiler', d: 'Se bajan los bultos del tráiler y el operador los abre y vacía parejo sobre la banda, sin aventar el bulto entero. La banda arranca en modo manual con pedal y solo si el operador está en posición.', v: 'carga', run: { belt: true, phase: 'Carga manual' }, cut: false, dur: 11 },
+  { hl: ['banda'], t: 'Transporte por banda 16 m', d: 'La banda a 30° con tacos sube el follaje desde piso terminado hasta la cima del contenedor, sin que se regrese. El follaje cae por gravedad dentro del contenedor.', v: 'banda', run: { belt: true, phase: 'Carga manual' }, cut: true, dur: 10 },
+  { hl: ['mezclador1', 'mezclador2', 'mezclador3', 'jets', 'compresor'], t: 'Mezcla en el contenedor', d: 'Con el contenedor lleno arrancan los agitadores (sinfín mezclador) a 20-30 RPM, lento y en el mismo sentido, de 90 a 180 s. Al mismo tiempo los jets pulsan por pares 1+4, 2+5 y 3+6 (2 s ON, 4 s OFF, 60-80 PSI) para levantar el follaje. Si el tanque baja de 70 PSI los agitadores pausan 10 s; bajo 50 PSI hay alarma y paro.', v: 'interior', run: { agit: 1, jets: true, phase: 'Mezcla' }, cut: true, dur: 14, cam: { p: [2, 7.5, 17], c: [0, 4.6, 0] } },
+  { hl: ['dosificador1', 'dosificador2', 'dosificador3', 'bascula1', 'bascula2', 'bascula3'], t: 'Dosificación automatizada a 50 kg', d: 'Ya mezclado, se abren las compuertas y arrancan los dosificadores (tornillo + báscula). Cada uno descarga lotes de 50 kg exactos: al llegar a 50 kg se detiene el tornillo, cierra la compuerta, se libera el lote y empieza el siguiente. Si una tolva se vacía: alarma TOLVA VACÍA y pausa ese dosificador.', v: 'dosif', run: { agit: 1, jets: true, dose: true, phase: 'Dosificación 50 kg' }, cut: false, dur: 16 },
+  { hl: ['tablero', 'tapa', 'sensores'], t: 'Modos y seguridades', d: 'Manual: cada equipo por separado para carga y limpieza. Automático: mezcla + dosificación en ciclo continuo hasta vaciar. Limpieza: agitadores en reversa 30 s + 5 pulsos. Seguridades: no abre compuerta si el dosificador no está listo, no arranca agitador con tapa abierta, no arranca banda sin operador, y el paro de emergencia corta todo menos el compresor. Prueba todo en el Tablero PLC.', v: 'tablero', run: { phase: 'Reposo' }, cut: false, dur: 14, hud: true }
 ];
 let cyc = null;
 const stepEl = document.getElementById('step');
@@ -954,22 +1221,25 @@ function showStep(i) {
   cyc.i = i; cyc.t = 0;
   document.getElementById('stN').textContent = i + 1; document.getElementById('stT').textContent = s.t; document.getElementById('stD').textContent = s.d;
   document.querySelectorAll('#stDots i').forEach((d, k) => d.classList.toggle('on', k <= i));
-  RUN.auto = false; RUN.belt = !!s.run.belt; RUN.mix = !!s.run.mix; RUN.jets = !!s.run.jets; RUN.comp = !!s.run.comp; RUN.dose = [1, 1, 1].map(() => !!s.run.dose);
-  if (s.run.dose && i === 3) STN.forEach(st => { st.phase = 'wait'; st.kg = 0; st.t = 0; st.bag.position.set(st.cx, 0.12, 0); st.bag.scale.set(1, 1, 1); });
-  if (i === 0) setLevel(0.3);
+  SIM.estop = SIM.airFault = SIM.compFail = SIM.tapa = false; SIM.alarm = ''; SIM.operador = true; if (SIM.psi < 85) SIM.psi = 95;
+  SIM.mode = 'paso'; SIM.stepRun = s.run;
+  if (i === 0) setLevel(0.25);
+  if (i === 2 && level < 0.7) setLevel(0.8);
+  if (i === 3) { STN.forEach(st => { st.phase = 'idle'; st.kg = 0; st.t = 0; st.msg = ''; resetBag(st); }); }
   setExplode(false); HL = new Set(s.hl || []);
   setLayer('corte', s.cut);
   if (s.cam) flyTo(s.cam.p, s.cam.c, 1.5); else { const v = VIEWS[s.v]; flyTo(v.p, v.c, 1.5); }
-  document.getElementById('bRun').classList.remove('on'); document.getElementById('bRun').textContent = 'Animar todo';
+  if (s.hud && innerWidth > 700) { hud.classList.remove('hidden'); document.getElementById('bHud').classList.add('on'); hudBuild(); }
+  document.getElementById('bRun').classList.remove('on'); document.getElementById('bRun').textContent = 'Modo automático';
 }
 function startCycle() { stopTour(); closeSheets(); select(null, false); cyc = { i: 0, t: 0, play: true }; stepEl.classList.remove('hidden'); document.getElementById('stPlay').textContent = 'Pausa'; document.getElementById('bCycle').classList.add('on'); showStep(0); }
-function stopCycle() { if (!cyc) return; cyc = null; HL = new Set(); stepEl.classList.add('hidden'); document.getElementById('bCycle').classList.remove('on'); setRun(false); }
+function stopCycle() { if (!cyc) return; cyc = null; HL = new Set(); stepEl.classList.add('hidden'); document.getElementById('bCycle').classList.remove('on'); setMode('reposo'); }
 document.getElementById('bCycle').onclick = () => cyc ? stopCycle() : startCycle();
 document.getElementById('stNext').onclick = () => showStep(cyc.i + 1);
 document.getElementById('stPrev').onclick = () => showStep(cyc.i - 1);
 document.getElementById('stPlay').onclick = () => { cyc.play = !cyc.play; document.getElementById('stPlay').textContent = cyc.play ? 'Pausa' : '▶ Seguir'; };
 document.getElementById('stClose').onclick = stopCycle;
-document.getElementById('bRun').onclick = () => { stopCycle(); setExplode(false); setRun(!RUN.auto); };
+document.getElementById('bRun').onclick = () => { stopCycle(); setExplode(false); setMode(SIM.mode === 'auto' ? 'reposo' : 'auto'); if (SIM.mode === 'auto') { setLayer('corte', true); goView('interior'); } };
 document.getElementById('bTour').onclick = () => tour ? stopTour() : startTour();
 
 /* ---------- hojas ---------- */
@@ -985,13 +1255,17 @@ function buildInfo() {
   document.getElementById('infoBody').innerHTML = `
   <p><b>Para insertar en un terreno:</b> el modelo está a escala real en metros. El origen 0,0,0 es el centro de la huella del recipiente en el nivel de piso terminado (NPT +0.00). El eje +X corre a lo largo del recipiente hacia el tablero y el compresor; la banda sale hacia −X; el frente de descarga de costales ve hacia +Z. El norte está por definir.</p>
   <p><b>Huella total marcada:</b> ${w} × ${d} m (incluye banda, compresor, tablero y escalera) · altura máxima ≈ ${FOOT.h.toFixed(2)} m.</p>
+  <p><b>Operación (filosofía V3):</b> tráiler → descarga manual → banda 16 m a 30° con tacos → mezcla con agitadores a 20-30 RPM (90-180 s) y jets por pares 1+4, 2+5, 3+6 (2 s ON / 4 s OFF, 60-80 PSI) → compuertas → dosificadores de tornillo + báscula en lotes de 50 kg. Modos manual, automático y limpieza, con sus seguridades, en el botón Tablero PLC.</p>
   <p><b>Lo que viene de la cotización:</b> recipiente 6 × 5 × 6 m y 180 m³ (el modelo lo alarga a la proporción del dibujo), producto de 0.58 g/cm³; 3 motores de 20 hp con sinfín vertical; 3 tolvas cónicas; 3 básculas de piso con indicador; 6 jets air sweep con control secuencial; compresor de 15 hp; 3 tolvas de llenado de 1 m con boquilla; dosificación con PLC; pasarela de PTR con escalera marina; banda de llenado de 16 m a 30° que descarga a 8 m; soportería IPR 6" × 4".</p>
   <p><b>Supuestos (confirmar con el fabricante):</b></p>
   <ul>
     <li>Desplante del recipiente a +${D.Y0.toFixed(2)} m y tolvas de ${D.coneH.toFixed(2)} m de alto con boca de ${D.outlet.toFixed(2)} m.</li>
     <li>Recipiente alargado a ${D.L.toFixed(2)} m (misma altura y ancho) para seguir la proporción del dibujo; volumen geométrico ≈ ${CAP} m³ contra 180 m³ de la cotización.</li>
     <li>Básculas de ${D.scaleW.toFixed(2)} × ${D.scaleW.toFixed(2)} m de la cotización, bajo tolvas a cada ${BAY.toFixed(2)} m.</li>
-    <li>Cada motor mueve un sinfín vertical de Ø ${(D.augerR * 2).toFixed(2)} m; compuerta deslizante con actuador; meta de ${D.bagSet} kg por costal.</li>
+    <li>Cada motor mueve un sinfín vertical de Ø ${(D.augerR * 2).toFixed(2)} m; compuerta deslizante con actuador.</li>
+    <li>Tornillo dosificador horizontal de Ø 0.32 × ${D.feedL.toFixed(2)} m por estación, que descarga a un saco sobre la báscula de piso.</li>
+    <li>Tráiler de plataforma junto a la cola de la banda, con tapete de presencia y pedal; radar de nivel, paletas de tolva vacía y tapa de inspección con interruptor.</li>
+    <li>Presiones, consumos de aire y tiempos de la simulación son ilustrativos.</li>
     <li>Banda al costado de −X, desplazada ${Math.abs(D.beltZ).toFixed(2)} m hacia atrás; cola a +${D.beltTailY.toFixed(2)} m.</li>
     <li>Posición del compresor, tablero y escalera; medidas de pasarela y barandal.</li>
   </ul>
@@ -1005,7 +1279,7 @@ function exportGLB() {
   new THREE.GLTFExporter().parse(ROOT, res => {
     vis.forEach(([o, v]) => o.visible = v);
     const blob = new Blob([res], { type: 'model/gltf-binary' }), a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'Silo_Dosificador_R2.glb'; a.click();
+    a.href = URL.createObjectURL(blob); a.download = 'Silo_Dosificador_R3.glb'; a.click();
   }, { binary: true, onlyVisible: true });
 }
 
@@ -1028,11 +1302,9 @@ function frame(now) {
   }
   if (cyc && cyc.play) {
     cyc.t += dt; const s = STEPS[cyc.i];
-    if (cyc.i === 0) setLevel(level + dt * 0.03);
     if (cyc.t > s.dur) showStep(cyc.i + 1);
   }
-  if (RUN.auto && RUN.belt) setLevel(level + dt * (level > 0.75 ? -0.004 : 0.006));
-  updateBelt(dt, now); updateMix(dt); updateJets(dt); updateDose(dt);
+  const sdt = dt * SIM.speed; plc(sdt); updateBelt(sdt); updateMix(sdt); updateJets(sdt); updateDose(sdt); hudUpdate(dt);
   animR2(dt, now);
   controls.update();
   renderer.render(scene, camera);
@@ -1071,7 +1343,10 @@ const PAL = {
   pasarela: { w: 0xf2c230, b: 0x55606b, n: 'Pasarela' },
   escalera: { w: 0xf2c230, b: 0xd9a514, n: 'Escalera marina' },
   banda: { w: 0xe67e22, b: 0xc8641a, n: 'Banda de llenado' },
-  tolva_recepcion: { w: 0xe67e22, b: 0xc8641a, n: 'Tolva de recepción' }
+  tolva_recepcion: { w: 0xe67e22, b: 0xf2b705, n: 'Carga manual' },
+  trailer: { w: 0xdfe3e6, b: 0x4a535c, n: 'Tráiler' },
+  sensores: { w: 0xd7c4e6, b: 0x8e44ad, n: 'Sensores' },
+  tapa: { w: 0xe8edf1, b: 0xc0392b, n: 'Tapa de inspección' }
 };
 const STEEL = 0xc9d0d6;
 const PMATS = {}; // id -> materiales propios (para resaltar)
@@ -1107,7 +1382,7 @@ function recolor() {
 function swatch(id) { const p = PAL[id]; return '#' + ((p.b === 0x37424d || p.b === 0x55606b || p.b === 0x3b4148) ? p.w : p.b).toString(16).padStart(6, '0'); }
 
 let HL = new Set(), hoverId = null, explode = 0, explodeT = 0;
-const EXP = { mezclador1: [0, 3.4, 0], mezclador2: [0, 3.4, 0], mezclador3: [0, 3.4, 0], pasarela: [0, 1.7, 0], banda: [-3, 0, 0], tolva_recepcion: [-3, 0, 0], compresor: [2.2, 0, 0], tablero: [1.4, 0, 0], jets: [0, 0, 0.9] };
+const EXP = { mezclador1: [0, 3.4, 0], mezclador2: [0, 3.4, 0], mezclador3: [0, 3.4, 0], pasarela: [0, 1.7, 0], banda: [-3, 0, 0], tolva_recepcion: [-3, 0, 0], trailer: [-3, 0, -2], compresor: [2.2, 0, 0], tablero: [1.4, 0, 0], jets: [0, 0, 0.9] };
 function setExplode(on) {
   explodeT = on ? 1 : 0;
   const b = document.getElementById('bExp'); b.classList.toggle('on', on); b.textContent = on ? 'Unir partes' : 'Separar partes';
@@ -1118,7 +1393,7 @@ function buildR2() {
   const slab = new THREE.Mesh(new THREE.PlaneGeometry(FOOT.x1 - FOOT.x0, FOOT.z1 - FOOT.z0), new THREE.MeshStandardMaterial({ color: 0xdedfda, roughness: 1 }));
   slab.rotation.x = -Math.PI / 2; slab.position.set((FOOT.x0 + FOOT.x1) / 2, 0.004, (FOOT.z0 + FOOT.z1) / 2); slab.receiveShadow = true; slab.raycast = () => {}; scene.add(slab);
   // lista de partes
-  const order = ['tolva_recepcion', 'banda', 'contenedor', 'mezclador1', 'mezclador2', 'mezclador3', 'jets', 'compresor', 'tolvas', 'dosificador1', 'dosificador2', 'dosificador3', 'bascula1', 'bascula2', 'bascula3', 'tablero', 'pasarela', 'escalera', 'estructura'];
+  const order = ['trailer', 'tolva_recepcion', 'banda', 'contenedor', 'mezclador1', 'mezclador2', 'mezclador3', 'jets', 'compresor', 'sensores', 'tapa', 'tolvas', 'dosificador1', 'dosificador2', 'dosificador3', 'bascula1', 'bascula2', 'bascula3', 'tablero', 'pasarela', 'escalera', 'estructura'];
   const el = document.getElementById('partList');
   el.innerHTML = order.map(id => `<div class="pl" data-p="${id}"><i style="background:${swatch(id)}"></i>${ficha(id).t}<span>${ficha(id).k}</span></div>`).join('');
   el.querySelectorAll('.pl').forEach(d => d.onclick = () => { stopTour(); select(d.dataset.p, true); });

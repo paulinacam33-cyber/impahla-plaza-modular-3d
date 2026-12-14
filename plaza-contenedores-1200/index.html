@@ -194,7 +194,7 @@ table.t td+td{text-align:right;font-weight:500;white-space:nowrap}
     <button class="tile" data-view="lot" title="Todo el predio"><svg viewBox="0 0 24 24"><path d="M3 20 5 4h16v16z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="3 1.5"/><rect x="11" y="9" width="7" height="8" fill="currentColor" opacity=".35"/></svg><span>Predio</span></button>
     <button class="tile" id="bTop" title="Ver interiores (quitar techos)"><svg viewBox="0 0 24 24"><path d="M3 9v11h18V9" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2 7l4-4M22 7l-4-4" stroke="currentColor" stroke-width="1.3"/><path d="M12 9v11" stroke="currentColor" stroke-width=".8"/></svg><span>Sin techo</span></button>
     <button class="tile" id="bUndo" title="Deshacer"><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4 11h10a6 6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>Deshacer</span></button>
-    <button class="tile" id="bDemo" title="Cargar el acomodo original de la propuesta (11 contenedores)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="13" y="4" width="8" height="5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="3" y="15" width="18" height="5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>Original</span></button>
+    <button class="tile" id="bDemo" title="Volver al acomodo de la propuesta (7 contenedores de 40' y velaria)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="13" y="4" width="8" height="5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="3" y="15" width="18" height="5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>Propuesta</span></button>
   </div>
   <details id="more">
     <summary>Ajustes y resumen</summary>
@@ -339,7 +339,7 @@ function nextId(prefix) {
   for (let n = 1; ; n++) { const id = prefix + '-' + String(n).padStart(2, '0'); if (!used.has(id)) return id; }
 }
 const PFX = { c20: 'C', c40: 'C', ban: 'S', mesa: 'M', arbol: 'A', persona: 'P', auto: 'E', perg: 'PG', vela: 'V' };
-const save = () => { try { localStorage.setItem('impahla-cfg-plaza1200', JSON.stringify(state)); } catch (e) { } };
+const save = () => { try { localStorage.setItem('impahla-cfg-plaza1200-v2', JSON.stringify(state)); } catch (e) { } };
 function pushHist(snap) { hist.push(snap || JSON.stringify(state)); if (hist.length > 80) hist.shift(); undoBtn.disabled = false; }
 
 /* ================= geometría 2D ================= */
@@ -1508,7 +1508,7 @@ addEventListener('keydown', e => {
 });
 function undo() { if (!hist.length) return; state = JSON.parse(hist.pop()); undoBtn.disabled = !hist.length; if (openId && !state.items.some(i => i.id === openId)) openId = null; const s = selId; rebuildAll(); select(state.items.some(i => i.id === s) ? s : null); save(); }
 undoBtn.onclick = undo;
-$('bDemo').onclick = () => { pushHist(); openId = null; state = demo(); rebuildAll(); select(null); save(); toast('Acomodo original cargado'); };
+$('bDemo').onclick = () => { pushHist(); openId = null; state = demo(); rebuildAll(); select(null); save(); toast('Acomodo de la propuesta cargado'); };
 $('bClear').onclick = () => { if (!state.items.length) return; pushHist(); openId = null; state = { items: [] }; rebuildAll(); select(null); save(); toast('Área vacía. Puedes deshacer.'); };
 function renderSlots() {
   let h = '';
@@ -1678,31 +1678,27 @@ menu.addEventListener('click', () => { const o = panel.classList.toggle('open');
 
 /* ---------- acomodo base ---------- */
 function baseState() {
-  // Acomodo de la propuesta original de la plaza 1,200 m² (11 contenedores, 8 locales + sanitarios, 2 locales de dos niveles).
-  // Coordenadas locales: origen en la esquina poniente del frente (Av. Cuauhtémoc), x hacia el oriente, y hacia el fondo.
-  // C-05 a C-08 se recorrieron 0.20 m hacia el frente para dejar libre el pasillo de 1.20 m frente a C-01 y C-04.
+  // Acomodo de Paulina (14 dic 2026), reconstruido de sus capturas del configurador: 7 contenedores de 40',
+  // módulo de baños C-01, C-05/C-06 y C-07/C-08 en dos niveles, velaria rectangular al centro del patio.
   const items = [];
   const C = (id, k, x0, y0, r, fac, parts, col, giro, extra) => {
     const it = Object.assign({ id, k, r, fac, parts, col, giro: giro || '', acc: [] }, extra || {});
     const { a, b } = dims(it); it.x = x0 + a / 2; it.y = y0 + b / 2; items.push(it);
   };
-  C('C-01', 'ban', 1.85, 42.30, 0, 'cortina', 2, 'grafito', 'Sanitarios · mujeres, hombres y accesible');
-  C('C-02', 'c20', 8.60, 42.30, 0, 'cortina', 1, 'blanco');
-  C('C-03', 'c20', 15.35, 42.30, 0, 'cortina', 1, 'blanco');
-  C('C-04', 'c40', 22.10, 42.30, 0, 'vidrio', 1, 'blanco');
-  C('C-05', 'c20', 31.85, 35.04, 3, 'cortina', 1, 'blanco');
-  C('C-06', 'c20', 31.85, 27.98, 3, 'vidrio', 1, 'blanco', 'Local de 2 niveles · planta baja');
-  C('C-06A', 'c20', 31.85, 27.98, 3, 'vidrio', 1, 'blanco', 'Local de 2 niveles · planta alta', { lvl: 1, st: 'R' });
-  C('C-07', 'c20', 1.85, 35.04, 1, 'cortina', 1, 'blanco');
-  C('C-08', 'c20', 1.85, 27.98, 1, 'cortina', 1, 'blanco');
-  C('C-09', 'c40', 6.85, 25.60, 0, 'vidrio', 1, 'blanco', 'Local de 2 niveles · planta baja');
-  C('C-09A', 'c40', 6.85, 25.60, 0, 'vidrio', 1, 'blanco', 'Local de 2 niveles · planta alta', { lvl: 1, st: 'R' });
-  const pg = { id: 'PG-01', k: 'perg', r: 0, sz: [19, 9.5] }; pg.x = 16.85; pg.y = 35.8; items.push(pg);
+  C('C-01', 'ban', 0.00, 42.50, 0, 'cortina', 2, 'grafito', 'Sanitarios · mujeres, hombres y accesible');
+  C('C-04', 'c40', 6.50, 42.50, 0, 'vidrio', 3, 'blanco');
+  C('C-03', 'c40', 19.00, 42.50, 0, 'carrito', 2, 'verde');
+  C('C-02', 'c40', 0.00, 28.00, 1, 'vidrio', 2, 'blanco');
+  C('C-05', 'c40', 32.00, 29.00, 3, 'cortina', 3, 'blanco');
+  C('C-06', 'c40', 32.00, 29.00, 3, 'vidrio', 2, 'blanco', '', { lvl: 1, st: 'R' });
+  C('C-07', 'c40', 4.00, 25.50, 0, 'vidrio', 2, 'blanco');
+  C('C-08', 'c40', 4.00, 25.50, 0, 'vidrio', 2, 'blanco', '', { lvl: 1, st: 'R' });
+  items.push({ id: 'V-01', k: 'vela', x: 17.2, y: 34.6, r: 0, sz: [20, 12] });
   let n = 1;
-  for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) items.push({ id: 'M-' + String(n++).padStart(2, '0'), k: 'mesa', x: pg.x - 7.5 + i * 3.75, y: pg.y + (j ? -2.2 : 2.2), r: 0 });
-  n = 1; for (const [x, y] of [[28.5, 39.5], [28.5, 33.0], [26.0, 27.0]]) items.push({ id: 'A-' + String(n++).padStart(2, '0'), k: 'arbol', x, y, r: 0 });
-  n = 1; for (const [x, y] of [[11.2, 35.8], [18.7, 35.8], [22.5, 38.5], [15.0, 41.0], [6.0, 30.0], [30.0, 37.0], [23.0, 22.0], [26.85, 23.74], [11.85, 16.0]]) items.push({ id: 'P-' + String(n++).padStart(2, '0'), k: 'persona', x, y, r: 0 });
-  n = 1; for (const [x0, y0] of [[4.35, 18.2], [6.85, 18.2], [9.35, 18.2], [11.85, 18.2], [14.35, 18.2], [16.85, 18.2], [4.35, 8.04], [6.85, 8.04]]) items.push({ id: 'E-' + String(n++).padStart(2, '0'), k: 'auto', x: x0 + 1.25, y: y0 + 2.5, r: 0 });
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) items.push({ id: 'M-' + String(n++).padStart(2, '0'), k: 'mesa', x: 9.35 + i * 3.75, y: j ? 33.6 : 38.0, r: 0 });
+  n = 1; for (const [x, y] of [[28.5, 39.5], [28.5, 33.0]]) items.push({ id: 'A-' + String(n++).padStart(2, '0'), k: 'arbol', x, y, r: 0 });
+  n = 1; for (const [x, y] of [[11.2, 35.8], [18.7, 35.8], [22.5, 38.5], [15.0, 41.0], [6.0, 30.0], [30.0, 37.0], [24.0, 27.0], [26.85, 23.74], [11.85, 16.0]]) items.push({ id: 'P-' + String(n++).padStart(2, '0'), k: 'persona', x, y, r: 0 });
+  n = 1; for (const [x0, y0] of [[1.0, 18.5], [4.5, 18.5], [8.0, 18.5], [11.5, 18.5], [15.0, 18.0], [18.5, 18.0], [22.0, 18.5], [0.5, 8.5], [4.0, 8.5], [7.0, 8.5]]) items.push({ id: 'E-' + String(n++).padStart(2, '0'), k: 'auto', x: x0 + 1.25, y: y0 + 2.5, r: 0 });
   return { items };
 }
 
@@ -1710,7 +1706,7 @@ function demo() { return baseState(); }
 
 /* ---------- arranque ---------- */
 let loaded = null;
-try { loaded = JSON.parse(localStorage.getItem('impahla-cfg-plaza1200') || 'null'); } catch (e) { }
+try { loaded = JSON.parse(localStorage.getItem('impahla-cfg-plaza1200-v2') || 'null'); } catch (e) { }
 state = loaded && Array.isArray(loaded.items) ? loaded : demo();
 rebuildAll();
 
